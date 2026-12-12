@@ -28,35 +28,31 @@
 
         <form id="registerForm">
             <label>Full Name</label>
-            <input type="text" id="fullname"
-                placeholder="Enter your full name" required>
+            <input type="text" id="fullname" required>
 
             <br><br>
 
             <label>Email Address</label>
-            <input type="email" id="email"
-                placeholder="Enter your email" required>
+            <input type="email" id="email" required>
 
             <br><br>
 
             <label>Password</label>
             <input type="password" id="password"
-                placeholder="Create a password" required>
+                minlength="8" required>
 
             <br><br>
 
             <label>Confirm Password</label>
             <input type="password" id="confirmPassword"
-                placeholder="Confirm your password" required>
+                minlength="8" required>
 
             <br><br>
 
             <button type="submit" class="btn">Register</button>
         </form>
 
-        <p id="message">
-            Account approval will be required before login.
-        </p>
+        <p id="message"></p>
 
         <p>Already have an account?
             <a href="login.html">Login here</a>
@@ -67,6 +63,69 @@
 <footer>
     <p>© 2026 SANO FILEHUB | Developed by Sano</p>
 </footer>
+
+<script type="module">
+import { createClient } from
+'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL =
+'https://mlqbybxyytkbgzlngoxr.supabase.co';
+
+const SUPABASE_KEY = 'SHYIRAMO_PUBLISHABLE_KEY_WAWE_WABITSE';
+
+const supabase = createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+const form = document.getElementById('registerForm');
+const message = document.getElementById('message');
+
+form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const fullName =
+        document.getElementById('fullname').value.trim();
+
+    const email =
+        document.getElementById('email').value.trim();
+
+    const password =
+        document.getElementById('password').value;
+
+    const confirmPassword =
+        document.getElementById('confirmPassword').value;
+
+    if (password !== confirmPassword) {
+        message.textContent = 'Passwords do not match.';
+        return;
+    }
+
+    message.textContent = 'Creating your account...';
+
+    const { data, error } = await supabase.auth.signUp({
+        email: email,
+        password: password,
+        options: {
+            data: {
+                full_name: fullName
+            },
+            emailRedirectTo:
+                'https://isano12.github.io/sano-filehub/'
+        }
+    });
+
+    if (error) {
+        message.textContent = error.message;
+        return;
+    }
+
+    message.textContent =
+        'Registration received! Check your email to confirm your account. Your account will remain pending until an administrator approves it.';
+
+    form.reset();
+});
+</script>
 
 </body>
 </html>
