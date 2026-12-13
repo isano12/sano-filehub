@@ -54,5 +54,69 @@
     <p>© 2026 SANO FILEHUB | Developed by Sano</p>
 </footer>
 
+<script type="module">
+import { createClient } from
+'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL =
+'https://mlqbybxyytkbgzlngoxr.supabase.co';
+
+const SUPABASE_KEY = 'SHYIRAMO_PUBLISHABLE_KEY_WAWE_WABITSE';
+
+const supabase = createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+const form = document.getElementById('loginForm');
+const message = document.getElementById('message');
+
+form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+
+    message.textContent = 'Checking your account...';
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password
+    });
+
+    if (error) {
+        message.textContent = 'Login failed: ' + error.message;
+        return;
+    }
+
+    const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('role,status')
+        .eq('id', data.user.id)
+        .single();
+
+    if (profileError || !profile) {
+        await supabase.auth.signOut();
+        message.textContent = 'Could not verify your account.';
+        return;
+    }
+
+    if (profile.status !== 'approved') {
+        await supabase.auth.signOut();
+        message.textContent =
+            'Your account is waiting for administrator approval.';
+        return;
+    }
+
+    message.textContent = 'Login successful!';
+
+    if (profile.role === 'admin') {
+        window.location.href = 'admin.html';
+    } else {
+        window.location.href = 'index.html';
+    }
+});
+</script>
+
 </body>
 </html>
