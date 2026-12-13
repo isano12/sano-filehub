@@ -638,6 +638,12 @@
       display: block;
     }
 
+    /* Show the complete uploaded document cover without cropping it */
+    .document-cover img.custom-cover-image {
+      object-fit: contain;
+      background: #eef1f5;
+    }
+
     .document-cover-icon {
       width: 67px;
       height: 78px;
@@ -1585,6 +1591,7 @@
       cover.appendChild(image);
     } else if (doc.cover_image_path) {
       const coverImage = document.createElement('img');
+      coverImage.className = 'custom-cover-image';
       coverImage.src = getFileURL(doc.cover_image_path);
       coverImage.alt = (doc.title || 'Document') + ' cover';
       coverImage.loading = 'lazy';
