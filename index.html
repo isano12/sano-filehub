@@ -2,414 +2,1020 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SANO FILEHUB is a free digital library for documents, forms, templates, books, pictures and useful learning resources.">
+  <meta name="keywords" content="free documents, CV templates, application letters, books, forms, education resources, SANO FILEHUB">
+  <meta name="author" content="Sano">
+  <title>SANO FILEHUB | Free Digital Library</title>
 
-<title>Read Document | SANO FILEHUB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --navy: #10243b;
+      --blue: #2463eb;
+      --blue-dark: #1747b5;
+      --light: #f4f7fc;
+      --white: #fff;
+      --text: #243449;
+      --muted: #718096;
+      --border: #e5eaf2;
+      --green: #13875b;
+      --shadow: 0 12px 35px rgba(16,36,59,.08);
+    }
 
-<style>
-:root {
-    --navy: #10264b;
-    --blue: #2563eb;
-    --background: #f5f7fb;
-    --text: #26364f;
-    --muted: #718096;
-    --border: #e5eaf2;
-}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
+    html { scroll-behavior: smooth; }
 
-body {
-    font-family: Arial, Helvetica, sans-serif;
-    background: var(--background);
-    color: var(--text);
-    line-height: 1.6;
-}
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--light);
+      color: var(--text);
+      line-height: 1.6;
+    }
 
-header {
-    background: white;
-    border-bottom: 1px solid var(--border);
-    padding: 15px 22px;
-}
+    a { text-decoration: none; color: inherit; }
 
-.header-inner {
-    max-width: 1150px;
-    margin: auto;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 15px;
-}
+    button, input { font: inherit; }
 
-.logo {
-    color: var(--navy);
-    font-size: 20px;
-    font-weight: bold;
-    text-decoration: none;
-}
-
-.back-link {
-    color: var(--blue);
-    text-decoration: none;
-    font-weight: bold;
-    font-size: 14px;
-}
-
-.container {
-    max-width: 1100px;
-    margin: 30px auto;
-    padding: 0 18px;
-}
-
-.document-card {
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 25px;
-    margin-bottom: 20px;
-}
-
-.category {
-    color: var(--blue);
-    font-size: 12px;
-    font-weight: bold;
-    text-transform: uppercase;
-    margin-bottom: 8px;
-}
-
-h1 {
-    color: var(--navy);
-    font-size: 27px;
-    overflow-wrap: anywhere;
-    margin-bottom: 12px;
-}
-
-.description {
-    color: var(--muted);
-    margin-bottom: 15px;
-    overflow-wrap: anywhere;
-}
-
-.instructions {
-    background: #eff6ff;
-    padding: 15px;
-    border-radius: 8px;
-    margin-top: 15px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.actions {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 20px;
-}
-
-.btn {
-    display: inline-block;
-    padding: 11px 18px;
-    border-radius: 7px;
-    text-decoration: none;
-    font-weight: bold;
-    font-size: 14px;
-}
-
-.primary {
-    background: var(--blue);
-    color: white;
-}
-
-.secondary {
-    background: #edf2f8;
-    color: var(--navy);
-}
-
-.viewer {
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-    margin-bottom: 30px;
-}
-
-.viewer-title {
-    padding: 15px 20px;
-    border-bottom: 1px solid var(--border);
-    color: var(--navy);
-    font-weight: bold;
-}
-
-#fileViewer {
-    width: 100%;
-    min-height: 750px;
-    border: none;
-    display: block;
-}
-
-#imageViewer {
-    display: none;
-    width: 100%;
-    height: auto;
-    max-height: 850px;
-    object-fit: contain;
-    padding: 15px;
-}
-
-.message {
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 35px 20px;
-    text-align: center;
-    color: var(--muted);
-    margin: 30px 0;
-}
-
-footer {
-    text-align: center;
-    padding: 25px;
-    color: var(--muted);
-    font-size: 13px;
-}
-
-@media(max-width: 600px) {
     .container {
-        margin-top: 18px;
-        padding: 0 12px;
+      width: min(1160px, 92%);
+      margin: auto;
     }
 
-    .document-card {
-        padding: 18px;
+    .topbar {
+      background: var(--navy);
+      color: #dce8f7;
+      padding: 9px 0;
+      font-size: 12px;
+      text-align: center;
     }
 
-    h1 {
-        font-size: 22px;
+    header {
+      background: white;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
 
-    #fileViewer {
-        min-height: 600px;
+    .navbar {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 800;
+      color: var(--navy);
+      font-size: 19px;
+      letter-spacing: -.5px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: var(--blue);
+      font-size: 22px;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 25px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #526176;
+    }
+
+    nav a:hover { color: var(--blue); }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
 
     .btn {
-        flex: 1;
-        text-align: center;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: .2s;
     }
-}
-</style>
+
+    .btn-primary {
+      color: white;
+      background: var(--blue);
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      color: var(--navy);
+      border-color: var(--border);
+      background: white;
+    }
+
+    .btn-outline:hover { border-color: var(--blue); color: var(--blue); }
+
+    .hero {
+      background:
+        radial-gradient(circle at 80% 20%, rgba(67,129,255,.25), transparent 30%),
+        linear-gradient(120deg, #10243b, #173d68);
+      color: white;
+      padding: 82px 0 88px;
+      overflow: hidden;
+    }
+
+    .hero-inner {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      align-items: center;
+      gap: 50px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.08);
+      border-radius: 30px;
+      padding: 7px 13px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 22px;
+    }
+
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(38px, 5vw, 58px);
+      line-height: 1.12;
+      letter-spacing: -1px;
+      max-width: 650px;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 span { color: #8eb6ff; }
+
+    .hero p {
+      color: #c8d6e8;
+      font-size: 15px;
+      max-width: 570px;
+      margin-bottom: 28px;
+    }
+
+    .hero-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .hero .btn-primary { background: #fff; color: var(--navy); }
+    .hero .btn-primary:hover { background: #eaf1ff; }
+
+    .hero .btn-outline {
+      background: transparent;
+      color: white;
+      border-color: rgba(255,255,255,.35);
+    }
+
+    .hero-art {
+      min-height: 290px;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .book-stack {
+      width: 250px;
+      height: 235px;
+      position: relative;
+      transform: rotate(-5deg);
+    }
+
+    .book {
+      position: absolute;
+      width: 210px;
+      height: 62px;
+      left: 15px;
+      border-radius: 5px 13px 13px 5px;
+      box-shadow: 0 13px 22px rgba(0,0,0,.2);
+      border-left: 9px solid rgba(0,0,0,.12);
+    }
+
+    .book:after {
+      content: "";
+      position: absolute;
+      right: 15px;
+      top: 15px;
+      width: 4px;
+      height: 32px;
+      background: rgba(255,255,255,.45);
+      border-radius: 4px;
+    }
+
+    .book.one { background: #f2b75c; top: 25px; transform: rotate(8deg); }
+    .book.two { background: #4779c9; top: 88px; left: 30px; transform: rotate(-4deg); }
+    .book.three { background: #e77d70; top: 150px; transform: rotate(5deg); }
+
+    .floating-note {
+      position: absolute;
+      right: 0;
+      bottom: 18px;
+      background: white;
+      color: var(--navy);
+      border-radius: 12px;
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      margin-top: -32px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .stat {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .stat-icon {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: #edf3ff;
+      font-size: 23px;
+    }
+
+    .stat strong {
+      display: block;
+      color: var(--navy);
+      font-size: 25px;
+      line-height: 1.2;
+    }
+
+    .stat small { color: var(--muted); font-size: 12px; }
+
+    section { padding: 70px 0; }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 27px;
+    }
+
+    .section-heading h2 {
+      font-family: 'Playfair Display', serif;
+      color: var(--navy);
+      font-size: 31px;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .section-heading p {
+      color: var(--muted);
+      font-size: 13px;
+      max-width: 570px;
+    }
+
+    .categories {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 13px;
+    }
+
+    .category {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 18px 15px;
+      text-align: left;
+      cursor: pointer;
+      transition: .2s;
+      color: var(--text);
+    }
+
+    .category:hover, .category.active {
+      border-color: var(--blue);
+      box-shadow: 0 7px 20px rgba(36,99,235,.09);
+      transform: translateY(-2px);
+    }
+
+    .category .emoji { font-size: 24px; display: block; margin-bottom: 9px; }
+    .category strong { display: block; font-size: 13px; }
+    .category small { color: var(--muted); font-size: 11px; }
+
+    .library-section { background: white; }
+
+    .library-tools {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 25px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 13px 15px 13px 42px;
+      outline: none;
+      background: #fbfcff;
+      color: var(--text);
+    }
+
+    .search-box input:focus { border-color: var(--blue); }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 10px;
+      font-size: 18px;
+      color: var(--muted);
+    }
+
+    .library-tools select {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0 13px;
+      background: #fbfcff;
+      color: var(--text);
+      min-width: 175px;
+      outline: none;
+    }
+
+    .document-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .doc-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: white;
+      transition: .2s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .doc-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow);
+      border-color: #c9d8f5;
+    }
+
+    .doc-cover {
+      height: 155px;
+      background: linear-gradient(135deg, #eaf1ff, #f5f7fb);
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .doc-cover .doc-emoji { font-size: 53px; }
+
+    .doc-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .doc-category {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: white;
+      color: var(--blue-dark);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 5px 9px;
+      border-radius: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.06);
+    }
+
+    .doc-content { padding: 17px; flex: 1; display: flex; flex-direction: column; }
+
+    .doc-content h3 {
+      color: var(--navy);
+      font-size: 16px;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .doc-content p {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 16px;
+      flex: 1;
+    }
+
+    .doc-actions {
+      display: flex;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 13px;
+    }
+
+    .doc-actions .btn {
+      flex: 1;
+      padding: 9px 7px;
+      font-size: 11px;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      background: #f8faff;
+      border: 1px dashed #cdd8e8;
+      padding: 42px 20px;
+      text-align: center;
+      border-radius: 12px;
+      color: var(--muted);
+    }
+
+    .empty-state strong { display: block; color: var(--navy); margin-bottom: 7px; }
+
+    .loading { text-align: center; padding: 40px; color: var(--muted); grid-column: 1 / -1; }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 50px;
+      align-items: center;
+    }
+
+    .about-grid h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 33px;
+      color: var(--navy);
+      line-height: 1.2;
+      margin-bottom: 17px;
+    }
+
+    .about-grid p { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+
+    .benefits { display: grid; gap: 13px; }
+
+    .benefit {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px;
+      display: flex;
+      gap: 13px;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .benefit span { font-size: 23px; }
+
+    .cta {
+      background: var(--navy);
+      color: white;
+      text-align: center;
+      border-radius: 17px;
+      padding: 48px 25px;
+    }
+
+    .cta h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 30px;
+      margin-bottom: 12px;
+    }
+
+    .cta p { color: #c4d2e5; font-size: 13px; margin-bottom: 22px; }
+
+    .ad-space {
+      background: #f0f3f8;
+      border: 1px dashed #cbd4e1;
+      color: #94a0b1;
+      text-align: center;
+      padding: 18px;
+      margin: 30px auto;
+      max-width: 900px;
+      border-radius: 8px;
+      font-size: 11px;
+    }
+
+    footer {
+      background: #0b1b2d;
+      color: #c2cede;
+      padding: 35px 0 20px;
+      margin-top: 50px;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      gap: 25px;
+      flex-wrap: wrap;
+      padding-bottom: 25px;
+    }
+
+    footer strong { color: white; }
+    footer p { font-size: 12px; max-width: 440px; margin-top: 8px; color: #a9b8ca; }
+    .footer-links { display: flex; gap: 20px; font-size: 12px; align-items: center; }
+    .footer-links a:hover { color: white; }
+
+    .copyright {
+      border-top: 1px solid rgba(255,255,255,.12);
+      padding-top: 17px;
+      text-align: center;
+      font-size: 11px;
+      color: #93a3b7;
+    }
+
+    @media(max-width: 850px) {
+      nav { display: none; }
+      .hero-inner { grid-template-columns: 1fr; }
+      .hero-art { display: none; }
+      .document-grid { grid-template-columns: repeat(2, 1fr); }
+      .categories { grid-template-columns: repeat(2, 1fr); }
+      .about-grid { grid-template-columns: 1fr; gap: 25px; }
+    }
+
+    @media(max-width: 540px) {
+      .navbar { min-height: 65px; }
+      .brand { font-size: 15px; }
+      .brand-icon { width: 36px; height: 36px; }
+      .nav-actions { gap: 6px; }
+      .nav-actions .btn { padding: 9px 10px; font-size: 11px; }
+      .hero { padding: 60px 0 70px; }
+      .hero h1 { font-size: 39px; }
+      .stats { gap: 9px; }
+      .stat { padding: 14px 10px; gap: 8px; }
+      .stat-icon { width: 38px; height: 38px; font-size: 19px; }
+      .stat strong { font-size: 20px; }
+      .stat small { font-size: 10px; }
+      section { padding: 52px 0; }
+      .document-grid { grid-template-columns: 1fr; }
+      .section-heading { align-items: start; flex-direction: column; }
+      .library-tools { flex-direction: column; }
+      .library-tools select { min-height: 43px; }
+      .cta h2 { font-size: 25px; }
+    }
+  </style>
 </head>
 
 <body>
+  <div class="topbar">
+    A free digital library for useful documents, books, forms and learning resources.
+  </div>
 
-<header>
-    <div class="header-inner">
-        <a href="index.html" class="logo">📚 SANO FILEHUB</a>
-        <a href="index.html#library" class="back-link">← Back to Library</a>
+  <header>
+    <div class="container navbar">
+      <a href="index.html" class="brand">
+        <span class="brand-icon">S</span>
+        <span>SANO FILEHUB</span>
+      </a>
+
+      <nav>
+        <a href="#home">Home</a>
+        <a href="#categories">Categories</a>
+        <a href="#library">Library</a>
+        <a href="#about">About Us</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-outline" href="login.html">Login</a>
+        <a class="btn btn-primary" href="register.html">Register</a>
+      </div>
     </div>
-</header>
+  </header>
 
-<main class="container">
-
-    <div id="statusMessage" class="message">
-        Loading document...
-    </div>
-
-    <section id="documentDetails" class="document-card" hidden>
-        <div class="category" id="docCategory"></div>
-
-        <h1 id="docTitle"></h1>
-
-        <p class="description" id="docDescription"></p>
-
-        <div id="docInstructions" class="instructions" hidden></div>
-
-        <div class="actions">
-            <a id="downloadButton" class="btn primary" href="#" download>
-                Download
-            </a>
-
-            <a id="openButton" class="btn secondary"
-               href="#" target="_blank" rel="noopener noreferrer">
-                Open File
-            </a>
+  <main>
+    <section class="hero" id="home">
+      <div class="container hero-inner">
+        <div>
+          <div class="eyebrow">📚 Your knowledge starts here</div>
+          <h1>Discover. Learn. <span>Download.</span></h1>
+          <p>
+            Welcome to SANO FILEHUB, your digital library for useful documents,
+            application letters, CV templates, books, forms, pictures and
+            educational resources. Find what you need and access it freely.
+          </p>
+          <div class="hero-buttons">
+            <a href="#library" class="btn btn-primary">Explore Library →</a>
+            <a href="register.html" class="btn btn-outline">Create Free Account</a>
+          </div>
         </div>
+
+        <div class="hero-art">
+          <div class="book-stack">
+            <div class="book one"></div>
+            <div class="book two"></div>
+            <div class="book three"></div>
+          </div>
+          <div class="floating-note">✦ Knowledge for everyone</div>
+        </div>
+      </div>
     </section>
 
-    <section id="viewerSection" class="viewer" hidden>
-        <div class="viewer-title">Document Preview</div>
-
-        <iframe
-            id="fileViewer"
-            title="PDF document viewer"
-            hidden>
-        </iframe>
-
-        <img id="imageViewer" alt="Document picture">
-
-        <div id="unsupportedMessage" class="message" hidden>
-            This file cannot be previewed in the browser.
-            Please use the Download or Open File button above.
+    <div class="container">
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-icon">📄</div>
+          <div>
+            <strong id="documentCount">0</strong>
+            <small>Published Documents</small>
+          </div>
         </div>
+        <div class="stat">
+          <div class="stat-icon">🖼️</div>
+          <div>
+            <strong id="pictureCount">0</strong>
+            <small>Published Pictures</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section id="categories">
+      <div class="container">
+        <div class="section-heading">
+          <div>
+            <h2>Explore Categories</h2>
+            <p>Find resources organized into useful categories.</p>
+          </div>
+        </div>
+
+        <div class="categories">
+          <button class="category active" data-category="all">
+            <span class="emoji">📚</span>
+            <strong>All Resources</strong>
+            <small>Explore everything</small>
+          </button>
+          <button class="category" data-category="Education">
+            <span class="emoji">🎓</span>
+            <strong>Education</strong>
+            <small>Learning materials</small>
+          </button>
+          <button class="category" data-category="CV & Résumé">
+            <span class="emoji">👔</span>
+            <strong>CV & Résumé</strong>
+            <small>Career resources</small>
+          </button>
+          <button class="category" data-category="Application Letters">
+            <span class="emoji">✉️</span>
+            <strong>Application Letters</strong>
+            <small>Letter templates</small>
+          </button>
+          <button class="category" data-category="Business">
+            <span class="emoji">💼</span>
+            <strong>Business</strong>
+            <small>Business documents</small>
+          </button>
+          <button class="category" data-category="Forms & Templates">
+            <span class="emoji">📝</span>
+            <strong>Forms & Templates</strong>
+            <small>Ready-to-use forms</small>
+          </button>
+          <button class="category" data-category="Books & E-books">
+            <span class="emoji">📖</span>
+            <strong>Books & E-books</strong>
+            <small>Reading resources</small>
+          </button>
+          <button class="category" data-category="Pictures">
+            <span class="emoji">🖼️</span>
+            <strong>Pictures</strong>
+            <small>Image resources</small>
+          </button>
+        </div>
+      </div>
     </section>
 
-</main>
+    <section class="library-section" id="library">
+      <div class="container">
+        <div class="section-heading">
+          <div>
+            <h2>Public Digital Library</h2>
+            <p>Browse, read and download documents published by SANO FILEHUB.</p>
+          </div>
+        </div>
 
-<footer>
-    © 2026 SANO FILEHUB. Developed by Sano.
-</footer>
+        <div class="library-tools">
+          <div class="search-box">
+            <span class="search-icon">⌕</span>
+            <input type="search" id="searchInput" placeholder="Search documents, books, forms...">
+          </div>
 
-<script>
-const SUPABASE_URL =
-    'https://mlqbybxyytkbgzlngoxr.supabase.co';
+          <select id="categoryFilter">
+            <option value="all">All Categories</option>
+            <option value="Education">Education</option>
+            <option value="CV & Résumé">CV & Résumé</option>
+            <option value="Application Letters">Application Letters</option>
+            <option value="Business">Business</option>
+            <option value="Forms & Templates">Forms & Templates</option>
+            <option value="Books & E-books">Books & E-books</option>
+            <option value="Pictures">Pictures</option>
+            <option value="Other Documents">Other Documents</option>
+          </select>
+        </div>
 
-const SUPABASE_KEY =
-    'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
+        <div class="document-grid" id="documentGrid">
+          <div class="loading">Loading library resources...</div>
+        </div>
+      </div>
+    </section>
 
-const db = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
+    <div class="container">
+      <div class="ad-space">Advertisement space</div>
+    </div>
 
-const statusMessage =
-    document.getElementById('statusMessage');
+    <section id="about">
+      <div class="container about-grid">
+        <div>
+          <h2>A library designed to make knowledge accessible.</h2>
+          <p>
+            SANO FILEHUB is a digital platform where people can discover useful
+            documents and learning resources in one place.
+          </p>
+          <p>
+            Whether you need a CV template, an application letter, a business
+            form, a book or an educational document, our goal is to make
+            information easier to find and use.
+          </p>
+          <p>
+            Public resources can be read and downloaded without creating an
+            account. Registered members can also manage their own private files.
+          </p>
+          <a href="#library" class="btn btn-primary">Browse Resources →</a>
+        </div>
 
-function showError(message) {
-    statusMessage.hidden = false;
-    statusMessage.textContent = message;
-}
+        <div class="benefits">
+          <div class="benefit"><span>🌍</span> Access useful resources from anywhere.</div>
+          <div class="benefit"><span>📥</span> Download published resources freely.</div>
+          <div class="benefit"><span>🔎</span> Find documents through search and categories.</div>
+          <div class="benefit"><span>🔐</span> Private accounts for personal file management.</div>
+        </div>
+      </div>
+    </section>
 
-function getExtension(filename) {
-    return (filename || '').split('.').pop().toLowerCase();
-}
+    <section>
+      <div class="container">
+        <div class="cta">
+          <h2>Organize your documents with ease.</h2>
+          <p>Create an account to manage your personal documents securely.</p>
+          <a href="register.html" class="btn btn-primary">Get Started Free →</a>
+        </div>
+      </div>
+    </section>
+  </main>
 
-async function loadDocument() {
-    const params = new URLSearchParams(window.location.search);
-    const documentId = params.get('id');
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <strong>SANO FILEHUB</strong>
+          <p>Your digital library for documents, books, pictures and useful resources.</p>
+        </div>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="login.html">Login</a>
+          <a href="register.html">Register</a>
+        </div>
+      </div>
+      <div class="copyright">
+        © <span id="year"></span> SANO FILEHUB. All rights reserved. Developed by Sano.
+      </div>
+    </div>
+  </footer>
 
-    if (!documentId) {
-        showError('Document ID is missing. Please return to the Library.');
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = 'https://mlqbybxyytkbgzlngoxr.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
+
+    let db = null;
+    let allDocuments = [];
+    let activeCategory = 'all';
+
+    const grid = document.getElementById('documentGrid');
+    const searchInput = document.getElementById('searchInput');
+    const categoryFilter = document.getElementById('categoryFilter');
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    function escapeHTML(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      })[char]);
+    }
+
+    function getFileURL(path) {
+      const { data } = db.storage.from('public-documents').getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    function isPicture(doc) {
+      return (doc.mime_type || '').startsWith('image/') ||
+        String(doc.category || '').toLowerCase() === 'pictures';
+    }
+
+    function getIcon(doc) {
+      const category = String(doc.category || '').toLowerCase();
+
+      if (isPicture(doc)) return '🖼️';
+      if (category.includes('education')) return '🎓';
+      if (category.includes('cv')) return '👔';
+      if (category.includes('application')) return '✉️';
+      if (category.includes('business')) return '💼';
+      if (category.includes('form')) return '📝';
+      if (category.includes('book')) return '📖';
+      return '📄';
+    }
+
+    function updateStatistics() {
+      const pictures = allDocuments.filter(isPicture).length;
+      const documents = allDocuments.length - pictures;
+
+      document.getElementById('documentCount').textContent = documents;
+      document.getElementById('pictureCount').textContent = pictures;
+    }
+
+    function renderDocuments() {
+      const search = searchInput.value.trim().toLowerCase();
+      const category = categoryFilter.value;
+
+      const filtered = allDocuments.filter(doc => {
+        const matchesCategory = category === 'all' ||
+          doc.category === category;
+
+        const matchesButton = activeCategory === 'all' ||
+          doc.category === activeCategory;
+
+        const searchable = [
+          doc.title,
+          doc.category,
+          doc.description,
+          doc.instructions
+        ].join(' ').toLowerCase();
+
+        return matchesCategory && matchesButton &&
+          searchable.includes(search);
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <strong>No resources found</strong>
+            Try another search or category. New resources will appear here when published by Admin.
+          </div>`;
         return;
+      }
+
+      grid.innerHTML = filtered.map(doc => {
+        const url = getFileURL(doc.file_path);
+        const title = escapeHTML(doc.title);
+        const categoryName = escapeHTML(doc.category);
+        const description = escapeHTML(doc.description || 'Explore this useful resource from SANO FILEHUB.');
+        const icon = getIcon(doc);
+
+        const cover = isPicture(doc)
+          ? `<img src="${escapeHTML(url)}" alt="${title}" loading="lazy">`
+          : `<span class="doc-emoji">${icon}</span>`;
+
+        return `
+          <article class="doc-card">
+            <div class="doc-cover">
+              ${cover}
+              <span class="doc-category">${categoryName}</span>
+            </div>
+            <div class="doc-content">
+              <h3>${title}</h3>
+              <p>${description}</p>
+              <div class="doc-actions">
+                <a class="btn btn-outline" href="document.html?id=${encodeURIComponent(doc.id)}">Read Online</a>
+                <a class="btn btn-primary" href="${escapeHTML(url)}" download>Download ↓</a>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
     }
 
-    try {
+    async function loadDocuments() {
+      try {
         const { data, error } = await db
-            .from('public_documents')
-            .select(`
-                id,
-                title,
-                category,
-                description,
-                instructions,
-                file_path,
-                original_file_name,
-                mime_type
-            `)
-            .eq('id', documentId)
-            .eq('is_published', true)
-            .maybeSingle();
+          .from('public_documents')
+          .select('id,title,category,description,instructions,file_path,original_file_name,mime_type,is_published,created_at')
+          .eq('is_published', true)
+          .order('created_at', { ascending: false });
 
-        if (error) {
-            console.error('Supabase error:', error);
-            showError('Unable to load this document. Please try again.');
-            return;
-        }
+        if (error) throw error;
 
-        if (!data) {
-            showError('Document not found or it is no longer published.');
-            return;
-        }
+        allDocuments = data || [];
+        updateStatistics();
+        renderDocuments();
 
-        if (!data.file_path) {
-            showError('The document file is missing.');
-            return;
-        }
-
-        const { data: fileData } = db.storage
-            .from('public-documents')
-            .getPublicUrl(data.file_path);
-
-        const fileUrl = fileData.publicUrl;
-
-        if (!fileUrl) {
-            showError('Unable to get the document file URL.');
-            return;
-        }
-
-        document.getElementById('docTitle').textContent =
-            data.title || 'Untitled Document';
-
-        document.getElementById('docCategory').textContent =
-            data.category || 'Document';
-
-        document.getElementById('docDescription').textContent =
-            data.description || 'No description available.';
-
-        const instructions =
-            document.getElementById('docInstructions');
-
-        if (data.instructions) {
-            instructions.textContent = data.instructions;
-            instructions.hidden = false;
-        }
-
-        const downloadButton =
-            document.getElementById('downloadButton');
-
-        const openButton =
-            document.getElementById('openButton');
-
-        downloadButton.href = fileUrl;
-        downloadButton.setAttribute(
-            'download',
-            data.original_file_name || data.title || 'document'
-        );
-
-        openButton.href = fileUrl;
-
-        document.getElementById('documentDetails').hidden = false;
-        document.getElementById('viewerSection').hidden = false;
-
-        statusMessage.hidden = true;
-
-        const mimeType = (data.mime_type || '').toLowerCase();
-        const extension = getExtension(data.original_file_name);
-
-        const isPDF =
-            mimeType.includes('pdf') || extension === 'pdf';
-
-        const isImage =
-            mimeType.startsWith('image/') ||
-            ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp']
-                .includes(extension);
-
-        if (isPDF) {
-            const frame = document.getElementById('fileViewer');
-            frame.src = fileUrl;
-            frame.hidden = false;
-
-        } else if (isImage) {
-            const image = document.getElementById('imageViewer');
-            image.src = fileUrl;
-            image.style.display = 'block';
-
-        } else {
-            document.getElementById('unsupportedMessage').hidden = false;
-        }
-
-    } catch (error) {
-        console.error('Document loading error:', error);
-        showError('An unexpected error occurred while opening the document.');
+      } catch (error) {
+        console.error('Library loading error:', error);
+        grid.innerHTML = `
+          <div class="empty-state">
+            <strong>Unable to load the library</strong>
+            Please refresh the page and try again later.
+          </div>`;
+      }
     }
-}
 
-loadDocument();
-</script>
+    searchInput.addEventListener('input', renderDocuments);
 
+    categoryFilter.addEventListener('change', () => {
+      activeCategory = 'all';
+      document.querySelectorAll('.category').forEach(button => {
+        button.classList.toggle('active', button.dataset.category === 'all');
+      });
+      renderDocuments();
+    });
+
+    document.querySelectorAll('.category').forEach(button => {
+      button.addEventListener('click', () => {
+        activeCategory = button.dataset.category;
+        categoryFilter.value = 'all';
+
+        document.querySelectorAll('.category').forEach(item => {
+          item.classList.toggle('active', item === button);
+        });
+
+        renderDocuments();
+        document.getElementById('library').scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+
+    async function startHomePage() {
+      try {
+        if (!window.supabase) {
+          throw new Error('Supabase library did not load.');
+        }
+
+        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        await loadDocuments();
+
+      } catch (error) {
+        console.error(error);
+        grid.innerHTML = `
+          <div class="empty-state">
+            <strong>Connection problem</strong>
+            Please check your internet connection and refresh the page.
+          </div>`;
+      }
+    }
+
+    window.addEventListener('load', startHomePage);
+  </script>
 </body>
 </html>
