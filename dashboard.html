@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SANO FILEHUB - Dashboard</title>
 <link rel="stylesheet" href="style.css">
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -31,6 +32,10 @@ button {
     padding: 10px 15px;
     margin: 5px 4px 5px 0;
     cursor: pointer;
+}
+button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
 }
 .file-entry {
     border: 1px solid #ddd;
@@ -80,12 +85,12 @@ button {
 <header>
     <h1>SANO FILEHUB</h1>
     <p>USER DASHBOARD</p>
-    <button id="logoutBtn">Logout</button>
+    <button id="logoutBtn" type="button">Logout</button>
 </header>
 
 <main>
     <h2 id="welcome">Welcome to SANO FILEHUB</h2>
-    <p id="statusMessage">Checking your account...</p>
+    <p id="statusMessage">Connecting to SANO FILEHUB...</p>
 
     <div id="dashboardContent" class="hidden">
 
@@ -99,7 +104,7 @@ button {
             <div id="selectedFiles"></div>
 
             <p id="uploadMessage"></p>
-            <button id="uploadBtn">Upload All Documents</button>
+            <button id="uploadBtn" type="button">Upload All Documents</button>
         </section>
 
         <section class="panel">
@@ -119,7 +124,7 @@ button {
                 <option value="Other">Other</option>
             </select>
 
-            <button id="refreshBtn">Refresh Documents</button>
+            <button id="refreshBtn" type="button">Refresh Documents</button>
             <div id="fileList">Loading documents...</div>
         </section>
 
@@ -131,17 +136,19 @@ button {
 </footer>
 
 <script>
+"use strict";
+
+// =====================================
+// 1. SUPABASE CONNECTION
+// =====================================
+
 const SUPABASE_URL =
     "https://mlqbybxyytkbgzlngoxr.supabase.co";
 
 const SUPABASE_KEY =
     "sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt";
 
-const db = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
-
+let db = null;
 let currentUser = null;
 let selectedFiles = [];
 
@@ -155,6 +162,31 @@ function showStatus(message, type = "error") {
     statusMessage.textContent = message;
     statusMessage.className = type;
 }
+
+// Check whether Supabase library loaded.
+if (!window.supabase || !window.supabase.createClient) {
+    showStatus(
+        "ERROR: Supabase library failed to load. Check your internet connection and refresh.",
+        "error"
+    );
+} else {
+    try {
+        db = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY
+        );
+    } catch (error) {
+        showStatus(
+            "Supabase connection error: " + error.message,
+            "error"
+        );
+    }
+}
+
+
+// =====================================
+// 2. HELPER FUNCTIONS
+// =====================================
 
 function getCategory(file) {
     const name = file.name.toLowerCase();
@@ -172,8 +204,11 @@ function getCategory(file) {
         return "Word";
     }
 
-    if (name.endsWith(".xls") || name.endsWith(".xlsx") ||
-        name.endsWith(".csv")) {
+    if (
+        name.endsWith(".xls") ||
+        name.endsWith(".xlsx") ||
+        name.endsWith(".csv")
+    ) {
         return "Excel";
     }
 
@@ -188,16 +223,28 @@ function todayDate() {
     return local.toISOString().split("T")[0];
 }
 
+
+// =====================================
+// 3. CHECK USER AND ADMIN ACCOUNT
+// =====================================
+
 async function startDashboard() {
+
+    showStatus("Checking your account...", "");
+
     try {
+
+        if (!db) {
+            throw new Error("Supabase client is not available.");
+        }
+
         const { data, error } = await db.auth.getSession();
 
         if (error) {
-            showStatus("Session error: " + error.message);
-            return;
+            throw new Error("Session error: " + error.message);
         }
 
-        if (!data.session) {
+        if (!data || !data.session || !data.session.user) {
             window.location.replace("login.html");
             return;
         }
@@ -211,18 +258,31 @@ async function startDashboard() {
             .single();
 
         if (profileError) {
-            showStatus("Profile error: " + profileError.message);
+            throw new Error("Profile error: " + profileError.message);
+        }
+
+        if (!profile) {
+            throw new Error("Your profile could not be found.");
+        }
+
+        if (profile.status !== "approved") {
+            await db.auth.signOut();
+
+            showStatus(
+                "Your account is not approved yet. Please wait for Admin approval.",
+                "error"
+            );
             return;
         }
 
-        if (!profile || profile.status !== "approved") {
-            showStatus("Your account is not approved.");
-            return;
-        }
-
+        // Send approved Admin to Admin Dashboard.
         if (profile.role === "admin") {
             window.location.replace("admin.html");
             return;
+        }
+
+        if (profile.role !== "user") {
+            throw new Error("Your account role is not recognized.");
         }
 
         document.getElementById("welcome").textContent =
@@ -233,15 +293,22 @@ async function startDashboard() {
 
         await loadDocuments();
 
-    } catch (err) {
-        showStatus("Dashboard error: " + err.message);
+    } catch (error) {
+
+        showStatus(
+            "Dashboard error: " + error.message,
+            "error"
+        );
     }
 }
 
 
-// ADD SELECTED FILES
+// =====================================
+// 4. SELECT FILES
+// =====================================
 
 document.getElementById("fileInput").addEventListener("change", function() {
+
     const files = Array.from(this.files || []);
 
     files.forEach(file => {
@@ -260,6 +327,7 @@ document.getElementById("fileInput").addEventListener("change", function() {
 
 
 function renderSelectedFiles() {
+
     const container = document.getElementById("selectedFiles");
     container.replaceChildren();
 
@@ -269,11 +337,13 @@ function renderSelectedFiles() {
     }
 
     selectedFiles.forEach((entry, index) => {
+
         const card = document.createElement("div");
         card.className = "file-entry";
 
         const heading = document.createElement("h3");
-        heading.textContent = "File " + (index + 1) + ": " + entry.file.name;
+        heading.textContent =
+            "File " + (index + 1) + ": " + entry.file.name;
         card.appendChild(heading);
 
         const nameLabel = document.createElement("label");
@@ -284,9 +354,11 @@ function renderSelectedFiles() {
         nameInput.type = "text";
         nameInput.value = entry.name;
         nameInput.required = true;
+
         nameInput.addEventListener("input", () => {
             entry.name = nameInput.value;
         });
+
         card.appendChild(nameInput);
 
         const categoryLabel = document.createElement("label");
@@ -303,9 +375,11 @@ function renderSelectedFiles() {
         });
 
         categorySelect.value = entry.category;
+
         categorySelect.addEventListener("change", () => {
             entry.category = categorySelect.value;
         });
+
         card.appendChild(categorySelect);
 
         const dateLabel = document.createElement("label");
@@ -316,9 +390,11 @@ function renderSelectedFiles() {
         dateInput.type = "date";
         dateInput.value = entry.receivedDate;
         dateInput.required = true;
+
         dateInput.addEventListener("change", () => {
             entry.receivedDate = dateInput.value;
         });
+
         card.appendChild(dateInput);
 
         const descriptionLabel = document.createElement("label");
@@ -327,16 +403,21 @@ function renderSelectedFiles() {
 
         const descriptionInput = document.createElement("textarea");
         descriptionInput.rows = 3;
-        descriptionInput.placeholder = "Write information about this document...";
+        descriptionInput.placeholder =
+            "Write information about this document...";
         descriptionInput.value = entry.description;
+
         descriptionInput.addEventListener("input", () => {
             entry.description = descriptionInput.value;
         });
+
         card.appendChild(descriptionInput);
 
         const removeButton = document.createElement("button");
+        removeButton.type = "button";
         removeButton.textContent = "Remove This File";
         removeButton.className = "danger";
+
         removeButton.addEventListener("click", () => {
             selectedFiles.splice(index, 1);
             renderSelectedFiles();
@@ -348,29 +429,38 @@ function renderSelectedFiles() {
 }
 
 
-// UPLOAD ALL FILES
+// =====================================
+// 5. UPLOAD ALL FILES
+// =====================================
 
 async function uploadAllDocuments() {
-    if (!currentUser) return;
+
+    if (!currentUser || !db) {
+        return;
+    }
 
     const message = document.getElementById("uploadMessage");
     const uploadButton = document.getElementById("uploadBtn");
 
     if (selectedFiles.length === 0) {
         message.textContent = "Please select at least one file.";
+        message.className = "error";
         return;
     }
 
     for (const entry of selectedFiles) {
+
         if (!entry.name.trim() || !entry.receivedDate) {
             message.textContent =
                 "Please enter a name and date for every document.";
+            message.className = "error";
             return;
         }
 
         if (entry.file.size > 50 * 1024 * 1024) {
             message.textContent =
                 entry.file.name + " is larger than 50 MB.";
+            message.className = "error";
             return;
         }
     }
@@ -378,34 +468,42 @@ async function uploadAllDocuments() {
     uploadButton.disabled = true;
 
     const successfulIndexes = [];
-    let errors = [];
+    const errors = [];
 
     try {
+
         for (let i = 0; i < selectedFiles.length; i++) {
+
             const entry = selectedFiles[i];
 
             message.textContent =
-                "Uploading " + (i + 1) + " of " + selectedFiles.length +
-                ": " + entry.file.name;
+                "Uploading " + (i + 1) + " of " +
+                selectedFiles.length + ": " + entry.file.name;
 
             const safeName = entry.file.name.replace(
                 /[^a-zA-Z0-9._-]/g, "_"
             );
 
             const path =
-                currentUser.id + "/" + Date.now() + "_" + i + "_" + safeName;
+                currentUser.id + "/" +
+                crypto.randomUUID() + "_" + safeName;
 
-            // First upload the actual file to private Storage.
+            // Upload actual file.
             const { error: storageError } = await db.storage
                 .from("user-documents")
-                .upload(path, entry.file);
+                .upload(path, entry.file, {
+                    upsert: false,
+                    contentType: entry.file.type || undefined
+                });
 
             if (storageError) {
-                errors.push(entry.file.name + ": " + storageError.message);
+                errors.push(
+                    entry.file.name + ": " + storageError.message
+                );
                 continue;
             }
 
-            // Then save its information in the documents table.
+            // Save file details.
             const { error: databaseError } = await db
                 .from("documents")
                 .insert({
@@ -419,12 +517,15 @@ async function uploadAllDocuments() {
                 });
 
             if (databaseError) {
-                // Remove uploaded file if its information could not be saved.
-                await db.storage.from("user-documents").remove([path]);
+
+                await db.storage
+                    .from("user-documents")
+                    .remove([path]);
 
                 errors.push(
                     entry.file.name + ": " + databaseError.message
                 );
+
                 continue;
             }
 
@@ -449,185 +550,243 @@ async function uploadAllDocuments() {
 
         await loadDocuments();
 
-    } catch (err) {
-        message.textContent = "Upload error: " + err.message;
+    } catch (error) {
+
+        message.textContent =
+            "Upload error: " + error.message;
         message.className = "error";
+
     } finally {
         uploadButton.disabled = false;
     }
 }
 
 
-// LOAD DOCUMENTS FROM DATABASE
+// =====================================
+// 6. LOAD DOCUMENTS
+// =====================================
 
 async function loadDocuments() {
-    if (!currentUser) return;
+
+    if (!currentUser || !db) return;
 
     fileList.textContent = "Loading documents...";
 
-    const { data, error } = await db
-        .from("documents")
-        .select("*")
-        .eq("user_id", currentUser.id)
-        .order("created_at", { ascending: false });
+    try {
 
-    if (error) {
-        fileList.textContent = "Error loading documents: " + error.message;
-        return;
+        const { data, error } = await db
+            .from("documents")
+            .select("*")
+            .eq("user_id", currentUser.id)
+            .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        const search = document.getElementById("searchInput")
+            .value.toLowerCase().trim();
+
+        const category = document.getElementById("categoryFilter").value;
+
+        const filtered = (data || []).filter(doc => {
+
+            const matchesSearch =
+                (doc.document_name || "").toLowerCase().includes(search) ||
+                (doc.description || "").toLowerCase().includes(search) ||
+                (doc.original_file_name || "").toLowerCase().includes(search);
+
+            const matchesCategory =
+                !category || doc.category === category;
+
+            return matchesSearch && matchesCategory;
+        });
+
+        fileList.replaceChildren();
+
+        if (filtered.length === 0) {
+            fileList.textContent = "No matching documents found.";
+            return;
+        }
+
+        filtered.forEach(doc => {
+
+            const card = document.createElement("div");
+            card.className = "file-entry";
+
+            const title = document.createElement("div");
+            title.className = "document-title";
+            title.textContent = doc.document_name;
+            card.appendChild(title);
+
+            const categoryText = document.createElement("p");
+            categoryText.textContent = "Category: " + doc.category;
+            card.appendChild(categoryText);
+
+            const dateText = document.createElement("p");
+            dateText.textContent =
+                "Date received: " + doc.received_date;
+            card.appendChild(dateText);
+
+            const originalName = document.createElement("p");
+            originalName.textContent =
+                "Original file: " + doc.original_file_name;
+            card.appendChild(originalName);
+
+            const description = document.createElement("p");
+            description.textContent =
+                "Description: " + (doc.description || "No description");
+            card.appendChild(description);
+
+            const actions = document.createElement("div");
+            actions.className = "file-actions";
+
+            const previewButton = document.createElement("button");
+            previewButton.type = "button";
+            previewButton.textContent = "Preview / Print";
+
+            previewButton.addEventListener("click", () => {
+                previewFile(doc.file_path);
+            });
+
+            actions.appendChild(previewButton);
+
+            const downloadButton = document.createElement("button");
+            downloadButton.type = "button";
+            downloadButton.textContent = "Download";
+
+            downloadButton.addEventListener("click", () => {
+                downloadFile(doc.file_path, doc.original_file_name);
+            });
+
+            actions.appendChild(downloadButton);
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.textContent = "Delete";
+            deleteButton.className = "danger";
+
+            deleteButton.addEventListener("click", () => {
+                deleteDocument(doc);
+            });
+
+            actions.appendChild(deleteButton);
+
+            card.appendChild(actions);
+            fileList.appendChild(card);
+        });
+
+    } catch (error) {
+
+        fileList.textContent =
+            "Error loading documents: " + error.message;
     }
-
-    const search = document.getElementById("searchInput")
-        .value.toLowerCase().trim();
-
-    const category = document.getElementById("categoryFilter").value;
-
-    const filtered = (data || []).filter(doc => {
-        const matchesSearch =
-            doc.document_name.toLowerCase().includes(search) ||
-            (doc.description || "").toLowerCase().includes(search) ||
-            doc.original_file_name.toLowerCase().includes(search);
-
-        const matchesCategory =
-            !category || doc.category === category;
-
-        return matchesSearch && matchesCategory;
-    });
-
-    fileList.replaceChildren();
-
-    if (filtered.length === 0) {
-        fileList.textContent = "No matching documents found.";
-        return;
-    }
-
-    filtered.forEach(doc => {
-        const card = document.createElement("div");
-        card.className = "file-entry";
-
-        const title = document.createElement("div");
-        title.className = "document-title";
-        title.textContent = doc.document_name;
-        card.appendChild(title);
-
-        const categoryText = document.createElement("p");
-        categoryText.textContent = "Category: " + doc.category;
-        card.appendChild(categoryText);
-
-        const dateText = document.createElement("p");
-        dateText.textContent = "Date received: " + doc.received_date;
-        card.appendChild(dateText);
-
-        const originalName = document.createElement("p");
-        originalName.textContent = "Original file: " + doc.original_file_name;
-        card.appendChild(originalName);
-
-        const description = document.createElement("p");
-        description.textContent =
-            "Description: " + (doc.description || "No description");
-        card.appendChild(description);
-
-        const actions = document.createElement("div");
-        actions.className = "file-actions";
-
-        const previewButton = document.createElement("button");
-        previewButton.textContent = "Preview / Print";
-        previewButton.addEventListener("click", () => previewFile(doc.file_path));
-        actions.appendChild(previewButton);
-
-        const downloadButton = document.createElement("button");
-        downloadButton.textContent = "Download";
-        downloadButton.addEventListener("click", () => downloadFile(doc.file_path));
-        actions.appendChild(downloadButton);
-
-        const deleteButton = document.createElement("button");
-        deleteButton.textContent = "Delete";
-        deleteButton.className = "danger";
-        deleteButton.addEventListener("click", () => deleteDocument(doc));
-        actions.appendChild(deleteButton);
-
-        card.appendChild(actions);
-        fileList.appendChild(card);
-    });
 }
 
 
-// PREVIEW
+// =====================================
+// 7. PREVIEW DOCUMENT
+// =====================================
 
 async function previewFile(path) {
-    const { data, error } = await db.storage
-        .from("user-documents")
-        .createSignedUrl(path, 300);
 
-    if (error) {
+    try {
+
+        const { data, error } = await db.storage
+            .from("user-documents")
+            .createSignedUrl(path, 300);
+
+        if (error) throw error;
+
+        window.open(data.signedUrl, "_blank", "noopener");
+
+    } catch (error) {
+
         alert("Preview error: " + error.message);
-        return;
     }
-
-    window.open(data.signedUrl, "_blank");
 }
 
 
-// DOWNLOAD
+// =====================================
+// 8. DOWNLOAD DOCUMENT
+// =====================================
 
-async function downloadFile(path) {
-    const { data, error } = await db.storage
-        .from("user-documents")
-        .download(path);
+async function downloadFile(path, originalName) {
 
-    if (error) {
+    try {
+
+        const { data, error } = await db.storage
+            .from("user-documents")
+            .download(path);
+
+        if (error) throw error;
+
+        const url = URL.createObjectURL(data);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = originalName || path.split("/").pop();
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+    } catch (error) {
+
         alert("Download error: " + error.message);
-        return;
     }
-
-    const url = URL.createObjectURL(data);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = path.split("/").pop();
-
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 
-// DELETE DOCUMENT
+// =====================================
+// 9. DELETE DOCUMENT
+// =====================================
 
 async function deleteDocument(doc) {
+
     const confirmed = confirm(
-        "Are you sure you want to delete " + doc.document_name + "?"
+        "Are you sure you want to delete " +
+        doc.document_name + "?"
     );
 
     if (!confirmed) return;
 
-    const { error: storageError } = await db.storage
-        .from("user-documents")
-        .remove([doc.file_path]);
+    try {
 
-    if (storageError) {
-        alert("File delete error: " + storageError.message);
-        return;
+        const { error: storageError } = await db.storage
+            .from("user-documents")
+            .remove([doc.file_path]);
+
+        if (storageError) throw storageError;
+
+        const { error: databaseError } = await db
+            .from("documents")
+            .delete()
+            .eq("id", doc.id)
+            .eq("user_id", currentUser.id);
+
+        if (databaseError) {
+            alert(
+                "File was removed, but database record delete failed: " +
+                databaseError.message
+            );
+            return;
+        }
+
+        alert("Document deleted successfully.");
+
+        await loadDocuments();
+
+    } catch (error) {
+
+        alert("Delete error: " + error.message);
     }
-
-    const { error: databaseError } = await db
-        .from("documents")
-        .delete()
-        .eq("id", doc.id)
-        .eq("user_id", currentUser.id);
-
-    if (databaseError) {
-        alert("Record delete error: " + databaseError.message);
-        return;
-    }
-
-    alert("Document deleted successfully.");
-    await loadDocuments();
 }
 
 
-// BUTTONS
+// =====================================
+// 10. BUTTONS AND SEARCH
+// =====================================
 
 document.getElementById("uploadBtn")
     .addEventListener("click", uploadAllDocuments);
@@ -643,11 +802,23 @@ document.getElementById("categoryFilter")
 
 document.getElementById("logoutBtn")
     .addEventListener("click", async () => {
-        await db.auth.signOut();
-        window.location.href = "login.html";
+
+        if (db) {
+            await db.auth.signOut();
+        }
+
+        window.location.replace("login.html");
     });
 
-startDashboard();
+
+// =====================================
+// 11. START DASHBOARD
+// =====================================
+
+if (db) {
+    startDashboard();
+}
+
 </script>
 
 </body>
