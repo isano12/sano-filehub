@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin Dashboard | SANO FILEHUB</title>
 <link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 .admin-section {
@@ -46,6 +47,16 @@
     cursor: pointer;
 }
 
+button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.stats {
+    font-weight: bold;
+    margin: 15px 0;
+}
+
 .status {
     font-weight: bold;
     margin: 10px 0;
@@ -56,10 +67,9 @@
 .rejected { color: red; }
 .unpublished { color: #b36b00; }
 
-.stats {
-    font-size: 16px;
+.private-label {
+    color: #1761a0;
     font-weight: bold;
-    margin: 15px 0;
 }
 
 .small-note {
@@ -76,10 +86,6 @@
     margin: 10px 0;
 }
 
-.document-actions {
-    margin-top: 12px;
-}
-
 .error-message {
     color: #b00020;
     overflow-wrap: anywhere;
@@ -90,10 +96,10 @@
     overflow-wrap: anywhere;
 }
 
-button:disabled {
-    opacity: .6;
-    cursor: not-allowed;
+.document-actions {
+    margin-top: 12px;
 }
+
 </style>
 </head>
 
@@ -109,8 +115,10 @@ button:disabled {
 
 <section class="hero">
     <h1>Admin Dashboard</h1>
-    <p>Manage users and public documents.</p>
+    <p>Manage users and your private and public documents.</p>
 </section>
+
+<!-- USERS -->
 
 <section class="admin-section">
     <h2>Manage Registered Users</h2>
@@ -125,21 +133,27 @@ button:disabled {
     </button>
 </section>
 
-<section class="admin-section">
-    <h2>Manage Public Documents</h2>
+<!-- PRIVATE DOCUMENT UPLOAD -->
 
-    <form id="documentForm">
+<section class="admin-section">
+    <h2>Admin Private Documents</h2>
+
+    <p class="private-label">
+        🔒 Private storage: Documents uploaded here are not published automatically.
+    </p>
+
+    <form id="privateForm">
 
         <label>Document Title</label>
         <input
             type="text"
-            id="documentTitle"
+            id="privateTitle"
             placeholder="Enter document title"
             required
         >
 
         <label>Category</label>
-        <select id="documentCategory" required>
+        <select id="privateCategory" required>
             <option value="">Select Category</option>
             <option value="CV Templates">CV Templates</option>
             <option value="Application Letters">Application Letters</option>
@@ -153,53 +167,67 @@ button:disabled {
 
         <label>Description</label>
         <textarea
-            id="documentDescription"
+            id="privateDescription"
             placeholder="Describe this document"
         ></textarea>
 
         <label>Instructions</label>
         <textarea
-            id="documentInstructions"
+            id="privateInstructions"
             placeholder="Explain how to use this document"
         ></textarea>
 
         <label>Choose File</label>
         <input
             type="file"
-            id="documentFile"
+            id="privateFile"
             accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.webp"
             required
         >
 
         <p class="small-note">
-            Maximum file size: 50 MB. Upload only files you have permission to share.
+            Maximum file size: 50 MB.
+            This file will remain private until you publish it.
         </p>
 
-        <button type="submit" class="btn" id="uploadBtn">
-            Upload Document
+        <button type="submit" class="btn" id="privateUploadBtn">
+            Save as Private
         </button>
 
     </form>
 
-    <p id="documentMessage"></p>
+    <p id="privateMessage"></p>
 </section>
 
-<section class="admin-section">
-    <h2>All Public Documents</h2>
+<!-- PRIVATE DOCUMENT LIST -->
 
-    <button id="refreshDocumentsBtn" class="btn" type="button">
-        Refresh Documents
+<section class="admin-section">
+    <h2>My Private Documents</h2>
+    <p>These documents are visible only to the approved Admin.</p>
+
+    <button id="refreshPrivateBtn" class="btn" type="button">
+        Refresh Private Documents
     </button>
 
-    <div id="documentsList">Waiting...</div>
+    <div id="privateList">Loading private documents...</div>
+</section>
+
+<!-- PUBLIC DOCUMENT LIST -->
+
+<section class="admin-section">
+    <h2>Public Library Documents</h2>
+    <p>These are documents currently published for everyone.</p>
+
+    <button id="refreshPublicBtn" class="btn" type="button">
+        Refresh Public Documents
+    </button>
+
+    <div id="publicList">Loading public documents...</div>
 </section>
 
 <footer>
     <p>© 2026 SANO FILEHUB | Developed by Sano</p>
 </footer>
-
-<!-- Supabase JavaScript library -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
 'use strict';
@@ -215,26 +243,21 @@ const SUPABASE_KEY =
 const BASE_URL =
     'https://isano12.github.io/sano-filehub/';
 
-const createClient = window.supabase?.createClient;
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
 
-const message = window.document.getElementById('message');
-const stats = window.document.getElementById('stats');
-const allUsers = window.document.getElementById('allUsers');
-
-const documentMessage =
-    window.document.getElementById('documentMessage');
-
-const documentsList =
-    window.document.getElementById('documentsList');
-
-const uploadBtn =
-    window.document.getElementById('uploadBtn');
-
-let supabaseClient = null;
 let adminUserId = null;
 
+const el = id => window.document.getElementById(id);
 
-// DISPLAY MESSAGES
+const message = el('message');
+const stats = el('stats');
+const allUsers = el('allUsers');
+const privateList = el('privateList');
+const publicList = el('publicList');
+const privateMessage = el('privateMessage');
 
 function showMessage(element, text, type = '') {
     element.textContent = text;
@@ -242,29 +265,7 @@ function showMessage(element, text, type = '') {
 }
 
 
-// CHECK SUPABASE
-
-if (!createClient) {
-    showMessage(
-        message,
-        'ERROR: Supabase library failed to load. Refresh the page or check your internet connection.',
-        'error-message'
-    );
-
-    stats.textContent = 'Connection unavailable';
-
-} else {
-
-    supabaseClient = createClient(
-        SUPABASE_URL,
-        SUPABASE_KEY
-    );
-
-    startDashboard();
-}
-
-
-// START DASHBOARD
+// ADMIN AUTHENTICATION
 
 async function startDashboard() {
 
@@ -273,90 +274,92 @@ async function startDashboard() {
 
     try {
 
-        const { data: authData, error: authError } =
-            await supabaseClient.auth.getUser();
+        const { data: sessionData, error: sessionError } =
+            await db.auth.getSession();
 
-        if (authError) {
-            throw authError;
-        }
+        if (sessionError) throw sessionError;
 
-        if (!authData.user) {
-            window.location.href = 'login.html';
+        const session = sessionData.session;
+
+        if (!session || !session.user) {
+            window.location.replace('login.html');
             return;
         }
 
-        const { data: profile, error: profileError } =
-            await supabaseClient
-                .from('profiles')
-                .select('role,status')
-                .eq('id', authData.user.id)
-                .single();
+        adminUserId = session.user.id;
 
-        if (profileError) {
-            throw profileError;
-        }
+        const { data: profile, error: profileError } = await db
+            .from('profiles')
+            .select('full_name,role,status')
+            .eq('id', adminUserId)
+            .single();
+
+        if (profileError) throw profileError;
 
         if (
             !profile ||
             profile.role !== 'admin' ||
             profile.status !== 'approved'
         ) {
-            await supabaseClient.auth.signOut();
-            window.location.href = 'login.html';
+            await db.auth.signOut();
+            window.location.replace('login.html');
             return;
         }
 
-        adminUserId = authData.user.id;
+        showMessage(
+            message,
+            'Welcome Admin, ' + (profile.full_name || ''),
+            'success-message'
+        );
 
-        await loadAllUsers();
-        await loadPublicDocuments();
+        await Promise.all([
+            loadAllUsers(),
+            loadPrivateDocuments(),
+            loadPublicDocuments()
+        ]);
 
     } catch (error) {
+
+        stats.textContent = 'Dashboard could not load.';
 
         showMessage(
             message,
             'Dashboard error: ' + error.message,
             'error-message'
         );
-
-        stats.textContent = 'Dashboard could not load.';
-
     }
 }
 
 
-// LOAD USERS
+// MANAGE USERS
 
 async function loadAllUsers() {
 
     showMessage(message, 'Loading users...');
-    allUsers.innerHTML = '';
-    stats.textContent = 'Loading...';
+    allUsers.replaceChildren();
 
     try {
 
-        const { data, error } = await supabaseClient
+        const { data, error } = await db
             .from('profiles')
             .select('id,full_name,status,role,created_at')
             .eq('role', 'user')
             .order('created_at', { ascending: false });
 
-        if (error) {
-            throw error;
-        }
+        if (error) throw error;
 
         const users = data || [];
 
         const pending = users.filter(
-            user => user.status === 'pending'
+            u => u.status === 'pending'
         ).length;
 
         const approved = users.filter(
-            user => user.status === 'approved'
+            u => u.status === 'approved'
         ).length;
 
         const rejected = users.filter(
-            user => user.status === 'rejected'
+            u => u.status === 'rejected'
         ).length;
 
         stats.textContent =
@@ -366,29 +369,26 @@ async function loadAllUsers() {
             ' | Rejected: ' + rejected;
 
         if (users.length === 0) {
-            showMessage(message, 'No users found.');
+            showMessage(message, 'No registered users found.');
             return;
         }
 
-        showMessage(
-            message,
-            'Registered users: ' + users.length
-        );
+        showMessage(message, 'Registered users: ' + users.length);
 
         users.forEach(user => {
 
-            const card = window.document.createElement('div');
+            const card = el('div');
             card.className = 'user-card';
 
-            const name = window.document.createElement('h3');
+            const name = el('h3');
             name.textContent = user.full_name || 'Unnamed user';
 
-            const status = window.document.createElement('p');
+            const status = el('p');
             status.className = 'status ' + user.status;
             status.textContent =
-                'Status: ' + String(user.status).toUpperCase();
+                'Status: ' + user.status.toUpperCase();
 
-            const date = window.document.createElement('p');
+            const date = el('p');
             date.textContent =
                 'Registered: ' +
                 new Date(user.created_at).toLocaleString();
@@ -396,12 +396,10 @@ async function loadAllUsers() {
             card.append(name, status, date);
 
             if (user.status !== 'approved') {
-
-                const approve = window.document.createElement('button');
+                const approve = el('button');
                 approve.type = 'button';
-                approve.textContent = 'Approve';
                 approve.className = 'btn';
-
+                approve.textContent = 'Approve';
                 approve.onclick = () =>
                     updateStatus(user.id, 'approved');
 
@@ -409,12 +407,10 @@ async function loadAllUsers() {
             }
 
             if (user.status !== 'rejected') {
-
-                const reject = window.document.createElement('button');
+                const reject = el('button');
                 reject.type = 'button';
-                reject.textContent = 'Reject';
                 reject.className = 'btn';
-
+                reject.textContent = 'Reject';
                 reject.onclick = () =>
                     updateStatus(user.id, 'rejected');
 
@@ -422,7 +418,6 @@ async function loadAllUsers() {
             }
 
             allUsers.appendChild(card);
-
         });
 
     } catch (error) {
@@ -434,12 +429,9 @@ async function loadAllUsers() {
             'Users error: ' + error.message,
             'error-message'
         );
-
     }
 }
 
-
-// APPROVE / REJECT USERS
 
 async function updateStatus(userId, newStatus) {
 
@@ -447,7 +439,7 @@ async function updateStatus(userId, newStatus) {
 
     try {
 
-        const { error } = await supabaseClient.rpc(
+        const { error } = await db.rpc(
             'admin_set_user_status',
             {
                 target_user_id: userId,
@@ -455,13 +447,11 @@ async function updateStatus(userId, newStatus) {
             }
         );
 
-        if (error) {
-            throw error;
-        }
+        if (error) throw error;
 
         showMessage(
             message,
-            'User status updated successfully!',
+            'User status updated successfully.',
             'success-message'
         );
 
@@ -474,275 +464,222 @@ async function updateStatus(userId, newStatus) {
             'Update error: ' + error.message,
             'error-message'
         );
-
     }
 }
 
 
-// UPLOAD PUBLIC DOCUMENT
+// SAVE PRIVATE DOCUMENT
 
-window.document
-    .getElementById('documentForm')
-    .addEventListener('submit', async function(event) {
+el('privateForm').addEventListener('submit', async event => {
 
-        event.preventDefault();
+    event.preventDefault();
 
-        if (!adminUserId) {
-            showMessage(
-                documentMessage,
-                'Admin not verified.',
-                'error-message'
-            );
-            return;
-        }
+    if (!adminUserId) {
+        showMessage(
+            privateMessage,
+            'Admin is not authenticated.',
+            'error-message'
+        );
+        return;
+    }
 
-        const title =
-            window.document.getElementById('documentTitle').value.trim();
+    const title = el('privateTitle').value.trim();
+    const category = el('privateCategory').value;
+    const description = el('privateDescription').value.trim();
+    const instructions = el('privateInstructions').value.trim();
+    const file = el('privateFile').files[0];
 
-        const category =
-            window.document.getElementById('documentCategory').value;
+    if (!file) {
+        showMessage(
+            privateMessage,
+            'Please select a file.',
+            'error-message'
+        );
+        return;
+    }
 
-        const description =
-            window.document.getElementById('documentDescription').value.trim();
+    if (file.size > 50 * 1024 * 1024) {
+        showMessage(
+            privateMessage,
+            'File exceeds the 50 MB limit.',
+            'error-message'
+        );
+        return;
+    }
 
-        const instructions =
-            window.document.getElementById('documentInstructions').value.trim();
+    const button = el('privateUploadBtn');
+    button.disabled = true;
 
-        const file =
-            window.document.getElementById('documentFile').files[0];
+    let filePath = null;
+    let uploaded = false;
 
-        if (!file) {
-            showMessage(
-                documentMessage,
-                'Please choose a file.',
-                'error-message'
-            );
-            return;
-        }
-
-        if (file.size > 50 * 1024 * 1024) {
-            showMessage(
-                documentMessage,
-                'File exceeds the 50 MB limit.',
-                'error-message'
-            );
-            return;
-        }
-
-        uploadBtn.disabled = true;
-
-        showMessage(documentMessage, 'Uploading file...');
-
-        let filePath = null;
-        let uploaded = false;
-
-        try {
-
-            const extension = file.name.includes('.')
-                ? file.name.split('.').pop().toLowerCase()
-                : 'file';
-
-            filePath =
-                adminUserId + '/' +
-                window.crypto.randomUUID() + '.' + extension;
-
-            const { error: uploadError } =
-                await supabaseClient.storage
-                    .from('public-documents')
-                    .upload(filePath, file, {
-                        upsert: false,
-                        contentType: file.type || undefined
-                    });
-
-            if (uploadError) {
-                throw uploadError;
-            }
-
-            uploaded = true;
-
-            const { error: insertError } =
-                await supabaseClient
-                    .from('public_documents')
-                    .insert({
-                        title: title,
-                        category: category,
-                        description: description,
-                        instructions: instructions,
-                        file_path: filePath,
-                        original_file_name: file.name,
-                        mime_type: file.type || null,
-                        is_published: false
-                    });
-
-            if (insertError) {
-                throw insertError;
-            }
-
-            showMessage(
-                documentMessage,
-                'Uploaded successfully! Document is unpublished until you publish it.',
-                'success-message'
-            );
-
-            window.document
-                .getElementById('documentForm')
-                .reset();
-
-            await loadPublicDocuments();
-
-        } catch (error) {
-
-            if (uploaded && filePath) {
-                await supabaseClient.storage
-                    .from('public-documents')
-                    .remove([filePath]);
-            }
-
-            showMessage(
-                documentMessage,
-                'Upload failed: ' + error.message,
-                'error-message'
-            );
-
-        } finally {
-
-            uploadBtn.disabled = false;
-
-        }
-
-    });
-
-
-// LOAD PUBLIC DOCUMENTS
-
-async function loadPublicDocuments() {
-
-    documentsList.textContent = 'Loading documents...';
+    showMessage(privateMessage, 'Saving private document...');
 
     try {
 
-        const { data, error } = await supabaseClient
-            .from('public_documents')
+        const extension = file.name.includes('.')
+            ? file.name.split('.').pop().toLowerCase()
+            : 'file';
+
+        filePath =
+            adminUserId + '/' +
+            crypto.randomUUID() + '.' + extension;
+
+        const { error: uploadError } = await db.storage
+            .from('admin-private-documents')
+            .upload(filePath, file, {
+                upsert: false,
+                contentType: file.type || undefined
+            });
+
+        if (uploadError) throw uploadError;
+
+        uploaded = true;
+
+        const { error: insertError } = await db
+            .from('admin_documents')
+            .insert({
+                admin_id: adminUserId,
+                title: title,
+                category: category,
+                description: description,
+                instructions: instructions,
+                file_path: filePath,
+                original_file_name: file.name,
+                mime_type: file.type || null
+            });
+
+        if (insertError) throw insertError;
+
+        showMessage(
+            privateMessage,
+            'Saved successfully in Admin Private Storage.',
+            'success-message'
+        );
+
+        el('privateForm').reset();
+
+        await loadPrivateDocuments();
+
+    } catch (error) {
+
+        if (uploaded && filePath) {
+            await db.storage
+                .from('admin-private-documents')
+                .remove([filePath]);
+        }
+
+        showMessage(
+            privateMessage,
+            'Save error: ' + error.message,
+            'error-message'
+        );
+
+    } finally {
+        button.disabled = false;
+    }
+});
+
+
+// LOAD PRIVATE DOCUMENTS
+
+async function loadPrivateDocuments() {
+
+    privateList.textContent = 'Loading private documents...';
+
+    try {
+
+        const { data, error } = await db
+            .from('admin_documents')
             .select('*')
             .order('created_at', { ascending: false });
 
-        if (error) {
-            throw error;
-        }
+        if (error) throw error;
 
-        documentsList.innerHTML = '';
+        privateList.replaceChildren();
 
         if (!data || data.length === 0) {
-            documentsList.textContent = 'No documents found.';
+            privateList.textContent =
+                'No private documents saved yet.';
             return;
         }
 
-        data.forEach(item => {
+        data.forEach(doc => {
 
-            const card = window.document.createElement('div');
+            const card = el('div');
             card.className = 'document-card';
 
-            const title = window.document.createElement('h3');
-            title.textContent = item.title;
+            const title = el('h3');
+            title.textContent = doc.title;
 
-            const category = window.document.createElement('p');
-            category.textContent = 'Category: ' + item.category;
+            const category = el('p');
+            category.textContent = 'Category: ' + doc.category;
 
-            const description = window.document.createElement('p');
+            const description = el('p');
             description.textContent =
-                'Description: ' + (item.description || 'None');
+                'Description: ' + (doc.description || 'None');
 
-            const instructions = window.document.createElement('p');
-            instructions.textContent =
-                'Instructions: ' + (item.instructions || 'None');
-
-            const status = window.document.createElement('p');
-            status.className =
-                item.is_published ? 'published' : 'unpublished';
-
-            status.textContent =
-                item.is_published ? 'PUBLISHED' : 'UNPUBLISHED';
-
-            const fileName = window.document.createElement('p');
+            const fileName = el('p');
             fileName.textContent =
-                'File: ' + item.original_file_name;
+                'File: ' + doc.original_file_name;
 
-            const url = BASE_URL +
-                'document.html?id=' + encodeURIComponent(item.id);
+            const status = el('p');
+            status.className = doc.public_document_id
+                ? 'published'
+                : 'private-label';
 
-            const urlLabel = window.document.createElement('p');
-            urlLabel.textContent = 'Document URL:';
+            status.textContent = doc.public_document_id
+                ? 'PUBLISHED TO PUBLIC LIBRARY'
+                : 'PRIVATE - NOT PUBLISHED';
 
-            const urlText = window.document.createElement('span');
-            urlText.className = 'document-url';
-            urlText.textContent = item.is_published
-                ? url
-                : 'URL will be available after publishing.';
-
-            const actions = window.document.createElement('div');
+            const actions = el('div');
             actions.className = 'document-actions';
 
-            const publishBtn = window.document.createElement('button');
-            publishBtn.type = 'button';
-            publishBtn.className = 'btn';
-            publishBtn.textContent =
-                item.is_published ? 'Unpublish' : 'Publish';
+            const previewBtn = el('button');
+            previewBtn.type = 'button';
+            previewBtn.className = 'btn';
+            previewBtn.textContent = 'Preview';
+            previewBtn.onclick = () => previewPrivate(doc);
 
-            publishBtn.onclick = () =>
-                changePublishStatus(item.id, !item.is_published);
+            const downloadBtn = el('button');
+            downloadBtn.type = 'button';
+            downloadBtn.className = 'btn';
+            downloadBtn.textContent = 'Download';
+            downloadBtn.onclick = () => downloadPrivate(doc);
 
-            actions.appendChild(publishBtn);
+            actions.append(previewBtn, downloadBtn);
 
-            if (item.is_published) {
+            if (doc.public_document_id) {
 
-                const copyBtn = window.document.createElement('button');
-                copyBtn.type = 'button';
-                copyBtn.className = 'btn';
-                copyBtn.textContent = 'Copy Document URL';
+                const unpublishBtn = el('button');
+                unpublishBtn.type = 'button';
+                unpublishBtn.className = 'btn';
+                unpublishBtn.textContent = 'Make Private';
 
-                copyBtn.onclick = async () => {
+                unpublishBtn.onclick = () =>
+                    unpublishDocument(doc);
 
-                    try {
+                actions.appendChild(unpublishBtn);
 
-                        await navigator.clipboard.writeText(url);
+            } else {
 
-                        showMessage(
-                            documentMessage,
-                            'Document URL copied successfully!',
-                            'success-message'
-                        );
+                const publishBtn = el('button');
+                publishBtn.type = 'button';
+                publishBtn.className = 'btn';
+                publishBtn.textContent = 'Publish to Public Library';
 
-                    } catch (error) {
+                publishBtn.onclick = () =>
+                    publishDocument(doc);
 
-                        showMessage(
-                            documentMessage,
-                            'Copy failed. Copy this URL manually: ' + url,
-                            'error-message'
-                        );
-
-                    }
-
-                };
-
-                const openBtn = window.document.createElement('button');
-                openBtn.type = 'button';
-                openBtn.className = 'btn';
-                openBtn.textContent = 'Open Document Page';
-
-                openBtn.onclick = () => {
-                    window.open(url, '_blank', 'noopener');
-                };
-
-                actions.append(copyBtn, openBtn);
+                actions.appendChild(publishBtn);
             }
 
-            const deleteBtn = window.document.createElement('button');
+            const deleteBtn = el('button');
             deleteBtn.type = 'button';
-            deleteBtn.className = 'btn';
-            deleteBtn.textContent = 'Delete';
+            deleteBtn.className = 'btn danger';
+            deleteBtn.textContent = 'Delete Private Document';
 
-            deleteBtn.onclick = () =>
-                deleteDocument(item.id, item.file_path, item.title);
+            deleteBtn.onclick = () => deletePrivateDocument(doc);
 
             actions.appendChild(deleteBtn);
 
@@ -750,144 +687,491 @@ async function loadPublicDocuments() {
                 title,
                 category,
                 description,
-                instructions,
-                status,
                 fileName,
-                urlLabel,
-                urlText,
+                status,
                 actions
             );
 
-            documentsList.appendChild(card);
-
+            privateList.appendChild(card);
         });
 
     } catch (error) {
 
-        documentsList.textContent =
-            'Documents error: ' + error.message;
-
+        privateList.textContent =
+            'Private documents error: ' + error.message;
     }
 }
 
 
-// PUBLISH / UNPUBLISH
+// PREVIEW PRIVATE DOCUMENT
 
-async function changePublishStatus(id, published) {
+async function previewPrivate(doc) {
 
-    showMessage(documentMessage, 'Updating document...');
+    const { data, error } = await db.storage
+        .from('admin-private-documents')
+        .createSignedUrl(doc.file_path, 300);
 
-    try {
-
-        const { error } = await supabaseClient
-            .from('public_documents')
-            .update({ is_published: published })
-            .eq('id', id);
-
-        if (error) {
-            throw error;
-        }
-
-        showMessage(
-            documentMessage,
-            published ? 'Document published!' : 'Document unpublished!',
-            'success-message'
-        );
-
-        await loadPublicDocuments();
-
-    } catch (error) {
-
-        showMessage(
-            documentMessage,
-            'Update error: ' + error.message,
-            'error-message'
-        );
-
+    if (error) {
+        alert('Preview error: ' + error.message);
+        return;
     }
+
+    window.open(data.signedUrl, '_blank', 'noopener');
 }
 
 
-// DELETE DOCUMENT
+// DOWNLOAD PRIVATE DOCUMENT
 
-async function deleteDocument(id, filePath, title) {
+async function downloadPrivate(doc) {
 
-    if (!window.confirm(
-        'Delete "' + title + '" permanently?'
+    const { data, error } = await db.storage
+        .from('admin-private-documents')
+        .download(doc.file_path);
+
+    if (error) {
+        alert('Download error: ' + error.message);
+        return;
+    }
+
+    const url = URL.createObjectURL(data);
+    const link = el('a');
+
+    link.href = url;
+    link.download = doc.original_file_name;
+
+    el('privateList').appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+
+
+// PUBLISH PRIVATE DOCUMENT
+
+async function publishDocument(doc) {
+
+    if (!confirm(
+        'Publish "' + doc.title +
+        '" to the Public Library? Everyone will be able to access it.'
     )) {
         return;
     }
 
-    showMessage(documentMessage, 'Deleting document...');
+    showMessage(
+        privateMessage,
+        'Publishing document...'
+    );
+
+    let publicPath = null;
+    let uploaded = false;
 
     try {
 
-        const { error: databaseError } = await supabaseClient
-            .from('public_documents')
-            .delete()
-            .eq('id', id);
+        // Read file from private storage
+        const { data: file, error: downloadError } = await db.storage
+            .from('admin-private-documents')
+            .download(doc.file_path);
 
-        if (databaseError) {
-            throw databaseError;
-        }
+        if (downloadError) throw downloadError;
 
-        const { error: storageError } = await supabaseClient.storage
+        const extension = doc.original_file_name.includes('.')
+            ? doc.original_file_name.split('.').pop().toLowerCase()
+            : 'file';
+
+        publicPath =
+            adminUserId + '/' +
+            crypto.randomUUID() + '.' + extension;
+
+        // Copy file into public storage
+        const { error: uploadError } = await db.storage
             .from('public-documents')
-            .remove([filePath]);
+            .upload(publicPath, file, {
+                upsert: false,
+                contentType: doc.mime_type || undefined
+            });
 
-        if (storageError) {
-            showMessage(
-                documentMessage,
-                'Document record deleted, but file removal failed: ' +
-                storageError.message,
-                'error-message'
-            );
+        if (uploadError) throw uploadError;
 
-            await loadPublicDocuments();
-            return;
+        uploaded = true;
+
+        // Create public record
+        const { data: publicDoc, error: insertError } = await db
+            .from('public_documents')
+            .insert({
+                title: doc.title,
+                category: doc.category,
+                description: doc.description || '',
+                instructions: doc.instructions || '',
+                file_path: publicPath,
+                original_file_name: doc.original_file_name,
+                mime_type: doc.mime_type,
+                is_published: true
+            })
+            .select('id')
+            .single();
+
+        if (insertError) throw insertError;
+
+        // Link public copy to private original
+        const { error: updateError } = await db
+            .from('admin_documents')
+            .update({
+                public_document_id: publicDoc.id
+            })
+            .eq('id', doc.id);
+
+        if (updateError) {
+
+            await db.from('public_documents')
+                .delete()
+                .eq('id', publicDoc.id);
+
+            throw updateError;
         }
 
         showMessage(
-            documentMessage,
-            'Document deleted successfully!',
+            privateMessage,
+            'Document published successfully. Private original is still محفوظ.',
             'success-message'
         );
 
+        await loadPrivateDocuments();
+        await loadPublicDocuments();
+
+    } catch (error) {
+
+        if (uploaded && publicPath) {
+            await db.storage
+                .from('public-documents')
+                .remove([publicPath]);
+        }
+
+        showMessage(
+            privateMessage,
+            'Publish error: ' + error.message,
+            'error-message'
+        );
+    }
+}
+
+
+// UNPUBLISH DOCUMENT
+
+async function unpublishDocument(doc) {
+
+    if (!confirm(
+        'Make "' + doc.title +
+        '" private? It will be removed from the Public Library.'
+    )) {
+        return;
+    }
+
+    showMessage(privateMessage, 'Making document private...');
+
+    try {
+
+        const { data: publicDoc, error: findError } = await db
+            .from('public_documents')
+            .select('id,file_path')
+            .eq('id', doc.public_document_id)
+            .single();
+
+        if (findError) throw findError;
+
+        const { error: deleteRecordError } = await db
+            .from('public_documents')
+            .delete()
+            .eq('id', publicDoc.id);
+
+        if (deleteRecordError) throw deleteRecordError;
+
+        const { error: removeFileError } = await db.storage
+            .from('public-documents')
+            .remove([publicDoc.file_path]);
+
+        const { error: updateError } = await db
+            .from('admin_documents')
+            .update({ public_document_id: null })
+            .eq('id', doc.id);
+
+        if (updateError) throw updateError;
+
+        showMessage(
+            privateMessage,
+            removeFileError
+                ? 'Removed from library. Public file cleanup failed: ' + removeFileError.message
+                : 'Document is now private.',
+            removeFileError ? 'error-message' : 'success-message'
+        );
+
+        await loadPrivateDocuments();
         await loadPublicDocuments();
 
     } catch (error) {
 
         showMessage(
-            documentMessage,
+            privateMessage,
+            'Unpublish error: ' + error.message,
+            'error-message'
+        );
+    }
+}
+
+
+// DELETE PRIVATE DOCUMENT
+
+async function deletePrivateDocument(doc) {
+
+    if (!confirm(
+        'Permanently delete "' + doc.title + '"?'
+    )) {
+        return;
+    }
+
+    try {
+
+        // If published, remove public copy first
+        if (doc.public_document_id) {
+            const { data: publicDoc, error: findError } = await db
+                .from('public_documents')
+                .select('id,file_path')
+                .eq('id', doc.public_document_id)
+                .single();
+
+            if (findError) throw findError;
+
+            const { error: recordError } = await db
+                .from('public_documents')
+                .delete()
+                .eq('id', publicDoc.id);
+
+            if (recordError) throw recordError;
+
+            const { error: fileError } = await db.storage
+                .from('public-documents')
+                .remove([publicDoc.file_path]);
+
+            if (fileError) {
+                throw new Error(
+                    'Public record deleted, but public file removal failed: ' +
+                    fileError.message
+                );
+            }
+        }
+
+        const { error: privateFileError } = await db.storage
+            .from('admin-private-documents')
+            .remove([doc.file_path]);
+
+        if (privateFileError) throw privateFileError;
+
+        const { error: databaseError } = await db
+            .from('admin_documents')
+            .delete()
+            .eq('id', doc.id);
+
+        if (databaseError) throw databaseError;
+
+        showMessage(
+            privateMessage,
+            'Document deleted.',
+            'success-message'
+        );
+
+        await loadPrivateDocuments();
+        await loadPublicDocuments();
+
+    } catch (error) {
+
+        showMessage(
+            privateMessage,
             'Delete error: ' + error.message,
             'error-message'
         );
+    }
+}
 
+
+// LOAD PUBLIC DOCUMENTS
+
+async function loadPublicDocuments() {
+
+    publicList.textContent = 'Loading public documents...';
+
+    try {
+
+        const { data, error } = await db
+            .from('public_documents')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        publicList.replaceChildren();
+
+        if (!data || data.length === 0) {
+            publicList.textContent = 'No public documents found.';
+            return;
+        }
+
+        data.forEach(doc => {
+
+            const card = el('div');
+            card.className = 'document-card';
+
+            const title = el('h3');
+            title.textContent = doc.title;
+
+            const category = el('p');
+            category.textContent = 'Category: ' + doc.category;
+
+            const description = el('p');
+            description.textContent =
+                'Description: ' + (doc.description || 'None');
+
+            const status = el('p');
+            status.className = 'published';
+            status.textContent = 'PUBLISHED';
+
+            const url = BASE_URL +
+                'document.html?id=' + encodeURIComponent(doc.id);
+
+            const urlText = el('span');
+            urlText.className = 'document-url';
+            urlText.textContent = url;
+
+            const actions = el('div');
+            actions.className = 'document-actions';
+
+            const copyBtn = el('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'btn';
+            copyBtn.textContent = 'Copy Document URL';
+
+            copyBtn.onclick = async () => {
+                try {
+                    await navigator.clipboard.writeText(url);
+                    showMessage(
+                        privateMessage,
+                        'Document URL copied.',
+                        'success-message'
+                    );
+                } catch (error) {
+                    showMessage(
+                        privateMessage,
+                        'Copy this URL manually: ' + url,
+                        'error-message'
+                    );
+                }
+            };
+
+            const openBtn = el('button');
+            openBtn.type = 'button';
+            openBtn.className = 'btn';
+            openBtn.textContent = 'Open Document Page';
+            openBtn.onclick = () =>
+                window.open(url, '_blank', 'noopener');
+
+            const deleteBtn = el('button');
+            deleteBtn.type = 'button';
+            deleteBtn.className = 'btn danger';
+            deleteBtn.textContent = 'Remove Public Document';
+
+            deleteBtn.onclick = () =>
+                removePublicDocument(doc);
+
+            actions.append(copyBtn, openBtn, deleteBtn);
+
+            card.append(
+                title,
+                category,
+                description,
+                status,
+                urlText,
+                actions
+            );
+
+            publicList.appendChild(card);
+        });
+
+    } catch (error) {
+
+        publicList.textContent =
+            'Public documents error: ' + error.message;
+    }
+}
+
+
+// REMOVE PUBLIC COPY ONLY
+
+async function removePublicDocument(doc) {
+
+    if (!confirm(
+        'Remove "' + doc.title +
+        '" from the Public Library?'
+    )) {
+        return;
+    }
+
+    try {
+
+        const { error: recordError } = await db
+            .from('public_documents')
+            .delete()
+            .eq('id', doc.id);
+
+        if (recordError) throw recordError;
+
+        const { error: fileError } = await db.storage
+            .from('public-documents')
+            .remove([doc.file_path]);
+
+        if (fileError) {
+            alert(
+                'Removed from library, but file cleanup failed: ' +
+                fileError.message
+            );
+        }
+
+        // Restore private status on original, if it exists
+        await db
+            .from('admin_documents')
+            .update({ public_document_id: null })
+            .eq('public_document_id', doc.id);
+
+        await loadPrivateDocuments();
+        await loadPublicDocuments();
+
+    } catch (error) {
+        alert('Remove error: ' + error.message);
     }
 }
 
 
 // BUTTONS
 
-window.document
-    .getElementById('refreshBtn')
-    .addEventListener('click', loadAllUsers);
+el('refreshBtn').addEventListener('click', loadAllUsers);
 
-window.document
-    .getElementById('refreshDocumentsBtn')
-    .addEventListener('click', loadPublicDocuments);
+el('refreshPrivateBtn').addEventListener(
+    'click',
+    loadPrivateDocuments
+);
 
-window.document
-    .getElementById('logoutBtn')
-    .addEventListener('click', async function() {
+el('refreshPublicBtn').addEventListener(
+    'click',
+    loadPublicDocuments
+);
 
-        if (supabaseClient) {
-            await supabaseClient.auth.signOut();
-        }
+el('logoutBtn').addEventListener('click', async () => {
+    await db.auth.signOut();
+    window.location.replace('login.html');
+});
 
-        window.location.href = 'login.html';
 
-    });
+// START
+
+startDashboard();
 
 </script>
 
