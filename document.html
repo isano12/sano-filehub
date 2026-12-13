@@ -3,9 +3,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Read books and documents online at SANO FILEHUB.">
-  <title>Read Online | SANO FILEHUB</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Read documents and books online at SANO FILEHUB.">
+  <title>Online Reader | SANO FILEHUB</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -24,37 +24,31 @@
       color: white;
       padding: 15px 5%;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       gap: 15px;
       flex-wrap: wrap;
     }
 
-    .brand {
-      font-size: 19px;
-      font-weight: 800;
+    header a {
       color: white;
       text-decoration: none;
     }
 
-    .back-link {
-      color: white;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 600;
-    }
+    .brand { font-size: 19px; font-weight: 800; }
+    .back-link { font-size: 13px; font-weight: 600; }
 
     main {
-      width: min(1100px, 95%);
-      margin: 28px auto;
+      width: min(1150px, 95%);
+      margin: 25px auto;
     }
 
-    .document-info {
+    .info, .download-area {
       background: white;
-      padding: 23px;
+      padding: 22px;
       border-radius: 12px;
       margin-bottom: 18px;
-      box-shadow: 0 5px 20px rgba(0,0,0,.05);
+      box-shadow: 0 5px 20px rgba(0,0,0,.04);
     }
 
     .category {
@@ -62,48 +56,45 @@
       font-size: 12px;
       font-weight: 800;
       text-transform: uppercase;
-      margin-bottom: 9px;
+      margin-bottom: 8px;
     }
 
     h1 {
-      font-size: clamp(23px, 4vw, 32px);
       color: #10243b;
-      margin-bottom: 10px;
+      font-size: clamp(23px, 4vw, 32px);
+      margin-bottom: 9px;
       overflow-wrap: anywhere;
     }
 
     .description {
-      font-size: 14px;
       color: #718096;
+      font-size: 14px;
       line-height: 1.7;
     }
 
     .instructions {
-      margin-top: 12px;
+      background: #f3f6fb;
       padding: 13px;
-      background: #f4f7fc;
+      margin-top: 12px;
       border-radius: 8px;
       font-size: 13px;
-      line-height: 1.7;
       white-space: pre-wrap;
+      line-height: 1.7;
     }
 
     .toolbar {
       background: #10243b;
       color: white;
-      padding: 12px 15px;
+      padding: 12px;
       border-radius: 10px 10px 0 0;
       display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 10px;
       flex-wrap: wrap;
     }
 
-    .toolbar-title {
-      font-size: 13px;
-      font-weight: 700;
-    }
+    .toolbar-title { font-size: 13px; font-weight: 700; }
 
     .toolbar-actions {
       display: flex;
@@ -111,67 +102,84 @@
       flex-wrap: wrap;
     }
 
-    .tool-btn {
-      border: 1px solid rgba(255,255,255,.25);
+    .tool {
+      border: 1px solid rgba(255,255,255,.3);
       background: rgba(255,255,255,.1);
       color: white;
-      padding: 9px 13px;
+      padding: 9px 12px;
       border-radius: 6px;
-      font-size: 12px;
-      font-weight: 700;
       cursor: pointer;
       text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
     }
 
-    .tool-btn:hover {
-      background: #2463eb;
-    }
+    .tool:hover { background: #2463eb; }
 
     .reader {
       background: #dce3ed;
-      border-radius: 0 0 10px 10px;
-      padding: 15px;
       min-height: 600px;
-      box-shadow: 0 5px 20px rgba(0,0,0,.05);
+      padding: 12px;
+      border-radius: 0 0 10px 10px;
+      box-shadow: 0 5px 20px rgba(0,0,0,.04);
     }
 
-    .pdf-frame {
+    .viewer-frame {
       width: 100%;
       height: 82vh;
       min-height: 600px;
       border: none;
-      border-radius: 5px;
+      display: block;
       background: white;
+      border-radius: 5px;
+    }
+
+    .viewer-image {
       display: block;
-    }
-
-    .reader-fullscreen {
-      position: fixed;
-      inset: 0;
-      z-index: 1000;
-      background: #dce3ed;
-      padding: 10px;
-      overflow: auto;
-    }
-
-    .reader-fullscreen .pdf-frame {
-      height: calc(100vh - 75px);
-    }
-
-    .image-preview {
       max-width: 100%;
-      max-height: 80vh;
-      display: block;
+      max-height: 82vh;
       margin: auto;
       object-fit: contain;
       background: white;
     }
 
+    .text-viewer {
+      background: white;
+      padding: 25px;
+      min-height: 600px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      line-height: 1.8;
+      font-size: 14px;
+      overflow: auto;
+      max-height: 82vh;
+    }
+
+    .epub-viewer {
+      background: white;
+      height: 78vh;
+      min-height: 550px;
+      position: relative;
+    }
+
+    #epubContent {
+      width: 100%;
+      height: 100%;
+    }
+
+    .epub-controls {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      background: white;
+    }
+
     .message {
       text-align: center;
-      padding: 50px 20px;
       background: white;
-      border-radius: 12px;
+      padding: 45px 20px;
+      border-radius: 10px;
       color: #718096;
       line-height: 1.7;
     }
@@ -179,20 +187,14 @@
     .message strong {
       display: block;
       color: #10243b;
-      margin-bottom: 8px;
       font-size: 18px;
+      margin-bottom: 8px;
     }
 
-    .error { color: #b42318; }
-
     .download-area {
-      background: white;
-      border-radius: 10px;
-      padding: 20px;
-      margin-top: 18px;
       display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 15px;
       flex-wrap: wrap;
     }
@@ -200,251 +202,411 @@
     .download-area p {
       font-size: 13px;
       color: #718096;
+      margin-top: 4px;
     }
 
     .download-btn {
-      display: inline-block;
       background: #2463eb;
       color: white;
       padding: 11px 18px;
       border-radius: 7px;
-      text-decoration: none;
       font-size: 13px;
       font-weight: 700;
+      text-decoration: none;
     }
 
-    .download-btn:hover { background: #1747b5; }
+    .reader-fullscreen {
+      position: fixed;
+      z-index: 1000;
+      inset: 0;
+      padding: 8px;
+      overflow: auto;
+      background: #dce3ed;
+    }
+
+    .reader-fullscreen .viewer-frame {
+      height: calc(100vh - 70px);
+    }
+
+    .reader-fullscreen .text-viewer {
+      max-height: calc(100vh - 70px);
+    }
+
+    .reader-fullscreen .epub-viewer {
+      height: calc(100vh - 100px);
+    }
 
     footer {
       text-align: center;
       color: #718096;
-      padding: 28px 15px;
+      padding: 25px;
       font-size: 12px;
     }
 
+    [hidden] { display: none !important; }
+
     @media(max-width: 600px) {
       header { padding: 14px 4%; }
-      main { margin: 16px auto; }
-      .document-info { padding: 17px; }
+      main { margin: 15px auto; }
+      .info, .download-area { padding: 16px; }
       .reader { padding: 5px; min-height: 500px; }
-      .pdf-frame { height: 75vh; min-height: 500px; }
+      .viewer-frame { height: 75vh; min-height: 500px; }
+      .text-viewer { padding: 15px; min-height: 500px; }
       .toolbar { align-items: flex-start; }
-      .tool-btn { padding: 8px 10px; }
+      .tool { padding: 8px 9px; }
     }
   </style>
 </head>
 
 <body>
 
-  <header>
-    <a class="brand" href="index.html">📚 SANO FILEHUB</a>
-    <a class="back-link" href="index.html#library">← Back to Library</a>
-  </header>
+<header>
+  <a class="brand" href="index.html">📚 SANO FILEHUB</a>
+  <a class="back-link" href="index.html#library">← Back to Library</a>
+</header>
 
-  <main>
-    <div id="documentInfo" class="document-info" hidden>
-      <div id="category" class="category"></div>
-      <h1 id="title">Loading document...</h1>
-      <p id="description" class="description"></p>
-      <div id="instructions" class="instructions" hidden></div>
+<main>
+
+  <section class="info" id="documentInfo" hidden>
+    <div class="category" id="category"></div>
+    <h1 id="title">Document</h1>
+    <p class="description" id="description"></p>
+    <div class="instructions" id="instructions" hidden></div>
+  </section>
+
+  <div class="message" id="loading">
+    <strong>Opening your document...</strong>
+    Please wait.
+  </div>
+
+  <div class="message" id="errorMessage" hidden></div>
+
+  <section id="readerSection" hidden>
+    <div class="toolbar">
+      <div class="toolbar-title">📖 SANO FILEHUB READER</div>
+
+      <div class="toolbar-actions">
+        <button class="tool" id="previousPage" hidden>← Previous</button>
+        <button class="tool" id="nextPage" hidden>Next →</button>
+        <button class="tool" id="fullscreenBtn">⛶ Full Screen</button>
+        <a class="tool" id="openOriginal" target="_blank" rel="noopener">Open Original ↗</a>
+      </div>
     </div>
 
-    <div id="loading" class="message">
-      <strong>Opening your book...</strong>
-      Please wait while we load the document.
-    </div>
+    <div class="reader" id="reader">
 
-    <div id="errorMessage" class="message error" hidden></div>
+      <iframe
+        id="pdfViewer"
+        class="viewer-frame"
+        title="PDF reader"
+        hidden>
+      </iframe>
 
-    <section id="readerSection" hidden>
-      <div class="toolbar">
-        <div class="toolbar-title">📖 Document Reader</div>
+      <iframe
+        id="officeViewer"
+        class="viewer-frame"
+        title="Office document reader"
+        allowfullscreen
+        hidden>
+      </iframe>
 
-        <div class="toolbar-actions">
-          <button class="tool-btn" id="zoomOut">− Zoom</button>
-          <button class="tool-btn" id="zoomIn">+ Zoom</button>
-          <button class="tool-btn" id="fullscreenBtn">⛶ Full Screen</button>
-          <a class="tool-btn" id="openFile" target="_blank" rel="noopener">Open PDF ↗</a>
+      <img
+        id="imageViewer"
+        class="viewer-image"
+        alt="Document image"
+        hidden>
+
+      <pre
+        id="textViewer"
+        class="text-viewer"
+        hidden></pre>
+
+      <div id="epubViewer" class="epub-viewer" hidden>
+        <div class="epub-controls">
+          <button class="tool" id="epubPrevious">← Previous page</button>
+          <span id="epubStatus">Reading book</span>
+          <button class="tool" id="epubNext">Next page →</button>
         </div>
+        <div id="epubContent"></div>
       </div>
 
-      <div class="reader" id="reader">
-        <iframe
-          id="pdfFrame"
-          class="pdf-frame"
-          title="Read PDF online"
-          loading="lazy">
-        </iframe>
-
-        <img
-          id="imagePreview"
-          class="image-preview"
-          alt="Document preview"
-          hidden>
-      </div>
-    </section>
-
-    <div id="downloadArea" class="download-area" hidden>
-      <div>
-        <strong>Keep this document</strong>
-        <p>You can download a copy to read offline.</p>
-      </div>
-      <a id="downloadBtn" class="download-btn">⬇ Download Document</a>
     </div>
-  </main>
+  </section>
 
-  <footer>
-    © <span id="year"></span> SANO FILEHUB. Developed by Sano.
-  </footer>
+  <section class="download-area" id="downloadArea" hidden>
+    <div>
+      <strong>Download this document</strong>
+      <p>Save a copy to your device for offline reading.</p>
+    </div>
+    <a id="downloadBtn" class="download-btn">⬇ Download Document</a>
+  </section>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</main>
 
-  <script>
-    const SUPABASE_URL = 'https://mlqbybxyytkbgzlngoxr.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
+<footer>
+  © <span id="year"></span> SANO FILEHUB. Developed by Sano.
+</footer>
 
-    const db = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_ANON_KEY
-    );
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/epubjs/dist/epub.min.js"></script>
 
-    const params = new URLSearchParams(window.location.search);
-    const documentId = params.get('id');
+<script>
+  const SUPABASE_URL = 'https://mlqbybxyytkbgzlngoxr.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
 
-    const loading = document.getElementById('loading');
-    const errorMessage = document.getElementById('errorMessage');
-    const documentInfo = document.getElementById('documentInfo');
-    const readerSection = document.getElementById('readerSection');
-    const reader = document.getElementById('reader');
-    const pdfFrame = document.getElementById('pdfFrame');
-    const imagePreview = document.getElementById('imagePreview');
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    let currentZoom = 100;
+  const documentId = new URLSearchParams(location.search).get('id');
 
-    document.getElementById('year').textContent =
-      new Date().getFullYear();
+  const $ = id => document.getElementById(id);
 
-    function showError(message) {
-      loading.hidden = true;
-      errorMessage.hidden = false;
-      errorMessage.innerHTML = '';
+  let epubBook = null;
+  let epubRendition = null;
 
-      const strong = document.createElement('strong');
-      strong.textContent = 'Unable to open document';
+  $('year').textContent = new Date().getFullYear();
 
-      const paragraph = document.createElement('p');
-      paragraph.textContent = message;
+  function showError(message) {
+    $('loading').hidden = true;
+    $('errorMessage').hidden = false;
+    $('errorMessage').replaceChildren();
 
-      errorMessage.append(strong, paragraph);
+    const heading = document.createElement('strong');
+    heading.textContent = 'Unable to open document';
+
+    const paragraph = document.createElement('p');
+    paragraph.textContent = message;
+
+    $('errorMessage').append(heading, paragraph);
+  }
+
+  function getExtension(fileName) {
+    return String(fileName || '')
+      .split('?')[0]
+      .split('.')
+      .pop()
+      .toLowerCase();
+  }
+
+  function hideAllViewers() {
+    [
+      'pdfViewer',
+      'officeViewer',
+      'imageViewer',
+      'textViewer',
+      'epubViewer'
+    ].forEach(id => $(id).hidden = true);
+  }
+
+  function showReader() {
+    $('loading').hidden = true;
+    $('errorMessage').hidden = true;
+    $('readerSection').hidden = false;
+    $('documentInfo').hidden = false;
+    $('downloadArea').hidden = false;
+  }
+
+  function makeTextViewer(text) {
+    hideAllViewers();
+    $('textViewer').textContent = text;
+    $('textViewer').hidden = false;
+    showReader();
+  }
+
+  async function loadTextFile(url) {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error('Unable to retrieve this text file.');
     }
 
-    function getExtension(fileName) {
-      return String(fileName || '').split('.').pop().toLowerCase();
+    const text = await response.text();
+    makeTextViewer(text);
+  }
+
+  function loadOfficeFile(url) {
+    hideAllViewers();
+
+    // Office Online Viewer requires a publicly accessible file URL.
+    const viewerURL =
+      'https://view.officeapps.live.com/op/embed.aspx?src=' +
+      encodeURIComponent(url);
+
+    $('officeViewer').src = viewerURL;
+    $('officeViewer').hidden = false;
+    showReader();
+  }
+
+  function loadPDF(url) {
+    hideAllViewers();
+
+    $('pdfViewer').src =
+      url + '#toolbar=1&navpanes=1&scrollbar=1';
+
+    $('pdfViewer').hidden = false;
+    showReader();
+  }
+
+  function loadImage(url) {
+    hideAllViewers();
+
+    $('imageViewer').src = url;
+    $('imageViewer').hidden = false;
+
+    $('imageViewer').onerror = () => {
+      showError('The image could not be displayed.');
+    };
+
+    showReader();
+  }
+
+  async function loadEPUB(url) {
+    hideAllViewers();
+
+    if (typeof ePub !== 'function') {
+      throw new Error('The EPUB reader could not load. Please check your internet connection.');
     }
 
-    function setPDFZoom() {
-      const separator = pdfFrame.src.includes('#') ? '&' : '#';
-      const baseURL = pdfFrame.src.split('#')[0];
+    $('epubViewer').hidden = false;
+    $('epubContent').innerHTML = '';
 
-      pdfFrame.src = baseURL + '#zoom=' + currentZoom;
-    }
+    epubBook = ePub(url);
 
-    async function loadDocument() {
-      if (!documentId) {
-        showError('No document ID was provided. Please return to the library and select a document.');
-        return;
-      }
-
-      try {
-        const { data, error } = await db
-          .from('public_documents')
-          .select('id,title,category,description,instructions,file_path,original_file_name,mime_type')
-          .eq('id', documentId)
-          .eq('is_published', true)
-          .single();
-
-        if (error) throw error;
-        if (!data) throw new Error('This document does not exist or is no longer published.');
-
-        document.getElementById('title').textContent = data.title;
-        document.getElementById('category').textContent = data.category || 'Document';
-        document.getElementById('description').textContent =
-          data.description || 'No description available.';
-
-        if (data.instructions) {
-          const instructions = document.getElementById('instructions');
-          instructions.textContent = data.instructions;
-          instructions.hidden = false;
-        }
-
-        const { data: fileData } = db.storage
-          .from('public-documents')
-          .getPublicUrl(data.file_path);
-
-        const fileURL = fileData.publicUrl;
-        const mimeType = (data.mime_type || '').toLowerCase();
-        const extension = getExtension(data.original_file_name || data.file_path);
-
-        document.getElementById('openFile').href = fileURL;
-        document.getElementById('downloadBtn').href = fileURL;
-        document.getElementById('downloadBtn').setAttribute(
-          'download',
-          data.original_file_name || 'document'
-        );
-
-        documentInfo.hidden = false;
-        document.getElementById('downloadArea').hidden = false;
-
-        if (mimeType === 'application/pdf' || extension === 'pdf') {
-          pdfFrame.src = fileURL + '#toolbar=1&navpanes=1&scrollbar=1&zoom=100';
-          pdfFrame.hidden = false;
-          imagePreview.hidden = true;
-        } else if (mimeType.startsWith('image/') ||
-                   ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension)) {
-          imagePreview.src = fileURL;
-          imagePreview.hidden = false;
-          pdfFrame.hidden = true;
-        } else {
-          readerSection.hidden = true;
-          showError('This file format cannot be displayed in the online reader. You can still download it using the button below.');
-          documentInfo.hidden = false;
-          document.getElementById('downloadArea').hidden = false;
-          return;
-        }
-
-        loading.hidden = true;
-        readerSection.hidden = false;
-
-      } catch (error) {
-        console.error('Document loading error:', error);
-        showError(error.message || 'Please try again later.');
-      }
-    }
-
-    document.getElementById('zoomIn').addEventListener('click', () => {
-      currentZoom = Math.min(200, currentZoom + 20);
-      setPDFZoom();
+    epubRendition = epubBook.renderTo('epubContent', {
+      width: '100%',
+      height: '100%',
+      spread: 'none'
     });
 
-    document.getElementById('zoomOut').addEventListener('click', () => {
-      currentZoom = Math.max(50, currentZoom - 20);
-      setPDFZoom();
+    await epubRendition.display();
+
+    $('epubPrevious').onclick = () => epubRendition.prev();
+    $('epubNext').onclick = () => epubRendition.next();
+
+    epubRendition.on('relocated', location => {
+      const page = location.start.displayed.page;
+      const total = location.start.displayed.total;
+
+      $('epubStatus').textContent =
+        'Page ' + page + ' of ' + total;
     });
 
-    document.getElementById('fullscreenBtn').addEventListener('click', async () => {
-      try {
-        if (!document.fullscreenElement) {
-          await reader.requestFullscreen();
-        } else {
-          await document.exitFullscreen();
-        }
-      } catch (error) {
-        reader.classList.toggle('reader-fullscreen');
+    showReader();
+  }
+
+  async function loadDocument() {
+    if (!documentId) {
+      showError('No document ID was provided. Return to the library and select a document.');
+      return;
+    }
+
+    try {
+      const { data, error } = await db
+        .from('public_documents')
+        .select('id,title,category,description,instructions,file_path,original_file_name,mime_type')
+        .eq('id', documentId)
+        .eq('is_published', true)
+        .single();
+
+      if (error) throw error;
+      if (!data) throw new Error('Document not found or no longer published.');
+
+      $('title').textContent = data.title || 'Untitled document';
+      $('category').textContent = data.category || 'Document';
+      $('description').textContent =
+        data.description || 'No description available.';
+
+      if (data.instructions) {
+        $('instructions').textContent = data.instructions;
+        $('instructions').hidden = false;
       }
-    });
 
-    loadDocument();
-  </script>
+      const { data: fileData } = db.storage
+        .from('public-documents')
+        .getPublicUrl(data.file_path);
+
+      const fileURL = fileData.publicUrl;
+      const fileName = data.original_file_name || data.file_path;
+      const extension = getExtension(fileName);
+      const mime = (data.mime_type || '').toLowerCase();
+
+      $('openOriginal').href = fileURL;
+      $('downloadBtn').href = fileURL;
+      $('downloadBtn').setAttribute('download', fileName);
+
+      $('documentInfo').hidden = false;
+      $('downloadArea').hidden = false;
+
+      if (extension === 'pdf' || mime === 'application/pdf') {
+        loadPDF(fileURL);
+      }
+
+      else if (
+        ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(extension)
+      ) {
+        loadOfficeFile(fileURL);
+      }
+
+      else if (
+        ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(extension) ||
+        mime.startsWith('image/')
+      ) {
+        loadImage(fileURL);
+      }
+
+      else if (extension === 'epub') {
+        await loadEPUB(fileURL);
+      }
+
+      else if (
+        ['txt', 'csv', 'md', 'json', 'xml', 'log', 'html'].includes(extension) ||
+        mime.startsWith('text/')
+      ) {
+        await loadTextFile(fileURL);
+      }
+
+      else if (extension === 'rtf') {
+        loadOfficeFile(fileURL);
+      }
+
+      else {
+        showReader();
+        hideAllViewers();
+
+        $('textViewer').textContent =
+          'This file format does not have a supported online reader yet. You can still download or open the original file.';
+        $('textViewer').hidden = false;
+      }
+
+    } catch (error) {
+      console.error('Reader error:', error);
+      showError(error.message || 'Something went wrong while opening the document.');
+    }
+  }
+
+  $('fullscreenBtn').addEventListener('click', async () => {
+    const reader = $('reader');
+
+    try {
+      if (!document.fullscreenElement) {
+        await reader.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (error) {
+      reader.classList.toggle('reader-fullscreen');
+    }
+  });
+
+  $('previousPage').addEventListener('click', () => {
+    if (epubRendition) epubRendition.prev();
+  });
+
+  $('nextPage').addEventListener('click', () => {
+    if (epubRendition) epubRendition.next();
+  });
+
+  loadDocument();
+</script>
 
 </body>
 </html>
