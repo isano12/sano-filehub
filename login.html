@@ -28,23 +28,34 @@
 
         <form id="loginForm">
             <label>Email Address</label>
-            <input type="email" id="email"
-                placeholder="Enter your email" required>
+            <input
+                type="email"
+                id="email"
+                placeholder="Enter your email"
+                required
+            >
 
             <br><br>
 
             <label>Password</label>
-            <input type="password" id="password"
-                placeholder="Enter your password" required>
+            <input
+                type="password"
+                id="password"
+                placeholder="Enter your password"
+                required
+            >
 
             <br><br>
 
-            <button type="submit" class="btn">Login</button>
+            <button type="submit" class="btn" id="loginBtn">
+                Login
+            </button>
         </form>
 
         <p id="message"></p>
 
-        <p>Don't have an account?
+        <p>
+            Don't have an account?
             <a href="register.html">Register here</a>
         </p>
     </div>
@@ -61,7 +72,8 @@ import { createClient } from
 const SUPABASE_URL =
 'https://mlqbybxyytkbgzlngoxr.supabase.co';
 
-const SUPABASE_KEY = 'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
+const SUPABASE_KEY =
+'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
 
 const supabase = createClient(
     SUPABASE_URL,
@@ -70,6 +82,7 @@ const supabase = createClient(
 
 const form = document.getElementById('loginForm');
 const message = document.getElementById('message');
+const loginBtn = document.getElementById('loginBtn');
 
 form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -78,28 +91,33 @@ form.addEventListener('submit', async (event) => {
     const password = document.getElementById('password').value;
 
     message.textContent = 'Checking your account...';
+    loginBtn.disabled = true;
 
     try {
-        const { data, error } = await supabase.auth.signInWithPassword({
-            email,
-            password
-        });
+        const { data, error } =
+            await supabase.auth.signInWithPassword({
+                email: email,
+                password: password
+            });
 
         if (error) {
-            message.textContent = 'Login failed: ' + error.message;
+            message.textContent =
+                'Login failed: ' + error.message;
             return;
         }
 
-        const { data: profile, error: profileError } = await supabase
-            .from('profiles')
-            .select('role,status')
-            .eq('id', data.user.id)
-            .single();
+        const { data: profile, error: profileError } =
+            await supabase
+                .from('profiles')
+                .select('role, status')
+                .eq('id', data.user.id)
+                .single();
 
         if (profileError || !profile) {
             await supabase.auth.signOut();
 
-            message.textContent = 'Profile error: ' +
+            message.textContent =
+                'Profile error: ' +
                 (profileError?.message || 'Profile not found');
 
             return;
@@ -119,11 +137,15 @@ form.addEventListener('submit', async (event) => {
         if (profile.role === 'admin') {
             window.location.href = 'admin.html';
         } else {
-            window.location.href = 'index.html';
+            window.location.href = 'dashboard.html';
         }
 
     } catch (err) {
-        message.textContent = 'Unexpected error: ' + err.message;
+        message.textContent =
+            'Unexpected error: ' + err.message;
+
+    } finally {
+        loginBtn.disabled = false;
     }
 });
 </script>
