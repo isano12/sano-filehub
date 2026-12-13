@@ -650,6 +650,53 @@
       font-size: 30px;
     }
 
+    /* Automatic book-style cover used when Admin has not uploaded a cover */
+    .automatic-book-cover {
+      width: 112px;
+      height: 138px;
+      padding: 12px 10px;
+      border-radius: 4px 8px 8px 4px;
+      border-left: 5px solid rgba(0,0,0,.22);
+      box-shadow: 0 8px 18px rgba(16,36,59,.22);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(145deg, #244b70, #10243b);
+    }
+    .automatic-book-cover::after {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border: 1px solid rgba(255,255,255,.28);
+      pointer-events: none;
+    }
+    .automatic-book-cover .auto-cover-icon {
+      font-size: 27px;
+      line-height: 1;
+      margin-top: 7px;
+    }
+    .automatic-book-cover .auto-cover-title {
+      font-size: 11px;
+      line-height: 1.25;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+      max-height: 43px;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .automatic-book-cover .auto-cover-category {
+      font-size: 8px;
+      letter-spacing: .7px;
+      text-transform: uppercase;
+      opacity: .9;
+      z-index: 1;
+    }
+
     .document-category {
       position: absolute;
       top: 12px;
@@ -1515,11 +1562,12 @@
     const category = document.createElement('span');
     category.className = 'document-category';
     category.textContent = doc.category || 'Document';
-
     cover.appendChild(category);
 
     const fileURL = getFileURL(doc.file_path);
 
+    // Pictures show the actual picture. Other documents use a custom cover
+    // uploaded by Admin, or an automatic book-style cover.
     if (isImageDocument(doc)) {
       const image = document.createElement('img');
       image.src = fileURL;
@@ -1528,7 +1576,6 @@
 
       image.onerror = () => {
         image.remove();
-
         const fallback = document.createElement('div');
         fallback.className = 'document-cover-icon';
         fallback.textContent = '🖼️';
@@ -1536,11 +1583,20 @@
       };
 
       cover.appendChild(image);
+    } else if (doc.cover_image_path) {
+      const coverImage = document.createElement('img');
+      coverImage.src = getFileURL(doc.cover_image_path);
+      coverImage.alt = (doc.title || 'Document') + ' cover';
+      coverImage.loading = 'lazy';
+
+      coverImage.onerror = () => {
+        coverImage.remove();
+        addAutomaticCover(cover, doc);
+      };
+
+      cover.appendChild(coverImage);
     } else {
-      const icon = document.createElement('div');
-      icon.className = 'document-cover-icon';
-      icon.textContent = getCategoryIcon(doc.category);
-      cover.appendChild(icon);
+      addAutomaticCover(cover, doc);
     }
 
     const content = document.createElement('div');
@@ -1563,18 +1619,56 @@
 
     const downloadLink = document.createElement('a');
     downloadLink.className = 'download-btn';
-    downloadLink.textContent = '↓ DOWNLOAD';
+    downloadLink.textContent = 'DOWNLOAD';
     downloadLink.href = fileURL;
-    downloadLink.setAttribute(
-      'download',
-      doc.original_file_name || 'document'
-    );
+    downloadLink.download = doc.original_file_name || '';
 
-    actions.append(readLink, downloadLink);
-    content.append(title, description, actions);
-    card.append(cover, content);
+    actions.appendChild(readLink);
+    actions.appendChild(downloadLink);
+
+    content.appendChild(title);
+    content.appendChild(description);
+    content.appendChild(actions);
+
+    card.appendChild(cover);
+    card.appendChild(content);
 
     return card;
+  }
+
+  // CREATE AN AUTOMATIC BOOK-STYLE COVER
+  function addAutomaticCover(container, doc) {
+    const palettes = {
+      'Education': ['#245b83', '#15344f'],
+      'CV & Résumé': ['#496b69', '#243e3d'],
+      'Application Letters': ['#76517d', '#422b50'],
+      'Business': ['#80613b', '#49351f'],
+      'Forms & Templates': ['#47716f', '#244544'],
+      'Books & E-books': ['#8a493d', '#512a25'],
+      'Other Documents': ['#58627e', '#30384e']
+    };
+
+    const colors = palettes[doc.category] || ['#405b78', '#1e3045'];
+    const book = document.createElement('div');
+    book.className = 'automatic-book-cover';
+    book.style.background = 'linear-gradient(145deg, ' + colors[0] + ', ' + colors[1] + ')';
+
+    const icon = document.createElement('div');
+    icon.className = 'auto-cover-icon';
+    icon.textContent = getCategoryIcon(doc.category);
+
+    const title = document.createElement('div');
+    title.className = 'auto-cover-title';
+    title.textContent = doc.title || 'SANO FILEHUB';
+
+    const label = document.createElement('div');
+    label.className = 'auto-cover-category';
+    label.textContent = doc.category || 'DOCUMENT';
+
+    book.appendChild(icon);
+    book.appendChild(title);
+    book.appendChild(label);
+    container.appendChild(book);
   }
 
   // DISPLAY DOCUMENTS
