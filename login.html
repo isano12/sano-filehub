@@ -6,6 +6,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login | SANO FILEHUB</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+        #message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-wrap: anywhere;
+        }
+        .login-error {
+            color: #a00000;
+            background: #ffe5e5;
+        }
+        .login-success {
+            color: #075b20;
+            background: #e2f7e8;
+        }
+        #loginBtn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+    </style>
 </head>
 
 <body>
@@ -25,44 +45,32 @@
 
 <section class="features">
     <div class="card" style="max-width:420px;margin:auto;">
-
         <h2>Login</h2>
 
         <form id="loginForm">
-
             <label>Email Address</label>
-            <input
-                type="email"
-                id="email"
-                placeholder="Enter your email"
-                required
-            >
+            <input type="email" id="email"
+                placeholder="Enter your email" required>
 
             <br><br>
 
             <label>Password</label>
-            <input
-                type="password"
-                id="password"
-                placeholder="Enter your password"
-                required
-            >
+            <input type="password" id="password"
+                placeholder="Enter your password" required>
 
             <br><br>
 
             <button type="submit" class="btn" id="loginBtn">
                 Login
             </button>
-
         </form>
 
-        <p id="message"></p>
+        <p id="message" role="status"></p>
 
         <p>
             Don't have an account?
             <a href="register.html">Register here</a>
         </p>
-
     </div>
 </section>
 
@@ -71,7 +79,6 @@
 </footer>
 
 <script type="module">
-
 import { createClient } from
 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
@@ -90,27 +97,30 @@ const form = document.getElementById('loginForm');
 const message = document.getElementById('message');
 const loginBtn = document.getElementById('loginBtn');
 
-form.addEventListener('submit', async function(event) {
+function showMessage(text, type = 'error') {
+    message.textContent = text;
+    message.className =
+        type === 'success' ? 'login-success' : 'login-error';
+}
 
+form.addEventListener('submit', async (event) => {
     event.preventDefault();
+
+    loginBtn.disabled = true;
+    showMessage('Checking your account...', 'success');
 
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
 
-    message.textContent = 'Checking your account...';
-    loginBtn.disabled = true;
-
     try {
-
         const { data, error } =
             await supabase.auth.signInWithPassword({
-                email: email,
-                password: password
+                email,
+                password
             });
 
         if (error) {
-            message.textContent =
-                'Login failed: ' + error.message;
+            showMessage('Login failed: ' + error.message);
             return;
         }
 
@@ -122,53 +132,36 @@ form.addEventListener('submit', async function(event) {
                 .single();
 
         if (profileError || !profile) {
-
             await supabase.auth.signOut();
-
-            message.textContent =
+            showMessage(
                 'Profile error: ' +
-                (profileError?.message || 'Profile not found');
-
+                (profileError?.message || 'Profile not found')
+            );
             return;
         }
 
         if (profile.status !== 'approved') {
-
             await supabase.auth.signOut();
-
-            message.textContent =
-                'Your account is waiting for administrator approval.';
-
+            showMessage(
+                'Your account is waiting for administrator approval.'
+            );
             return;
         }
 
         if (profile.role === 'admin') {
-
-            message.textContent = 'Welcome Admin!';
-
-            window.location.replace('admin.html');
-
+            showMessage('Login successful! Opening Admin Dashboard...', 'success');
+            window.location.href = './admin.html';
         } else {
-
-            message.textContent = 'Welcome to SANO FILEHUB!';
-
-            window.location.replace('dashboard.html');
-
+            showMessage('Login successful! Opening User Dashboard...', 'success');
+            window.location.href = './dashboard.html';
         }
 
     } catch (err) {
-
-        message.textContent =
-            'Unexpected error: ' + err.message;
-
+        showMessage('Unexpected error: ' + err.message);
     } finally {
-
         loginBtn.disabled = false;
-
     }
-
 });
-
 </script>
 
 </body>
