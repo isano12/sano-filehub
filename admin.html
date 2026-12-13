@@ -6,7 +6,42 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard | SANO FILEHUB</title>
     <link rel="stylesheet" href="style.css">
+
+    <style>
+        .user-card {
+            background: white;
+            padding: 18px;
+            margin: 15px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .user-card h3 {
+            margin-bottom: 8px;
+        }
+
+        .status {
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .pending { color: orange; }
+        .approved { color: green; }
+        .rejected { color: red; }
+
+        .user-card button {
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        .stats {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+    </style>
 </head>
+
 <body>
 
 <header>
@@ -19,14 +54,26 @@
 
 <section class="hero">
     <h1>Admin Dashboard</h1>
-    <p>Manage user registration requests.</p>
+    <p>Manage all registered users.</p>
 </section>
 
 <section class="features">
     <div class="card">
-        <h2>Pending Users</h2>
-        <div id="message">Loading...</div>
-        <div id="pendingUsers"></div>
+
+        <h2>All Registered Users</h2>
+
+        <div class="stats" id="stats">
+            Loading users...
+        </div>
+
+        <p id="message">Checking admin account...</p>
+
+        <div id="allUsers"></div>
+
+        <button id="refreshBtn" class="btn">
+            Refresh Users
+        </button>
+
     </div>
 </section>
 
@@ -35,13 +82,15 @@
 </footer>
 
 <script type="module">
+
 import { createClient } from
 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 const SUPABASE_URL =
 'https://mlqbybxyytkbgzlngoxr.supabase.co';
 
-const SUPABASE_KEY = 'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
+const SUPABASE_KEY =
+'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
 
 const supabase = createClient(
     SUPABASE_URL,
@@ -49,9 +98,13 @@ const supabase = createClient(
 );
 
 const message = document.getElementById('message');
-const pendingUsers = document.getElementById('pendingUsers');
+const allUsers = document.getElementById('allUsers');
+const stats = document.getElementById('stats');
 
 async function loadDashboard() {
+
+    message.textContent = 'Checking admin account...';
+
     const { data: authData, error: authError } =
         await supabase.auth.getUser();
 
@@ -67,93 +120,145 @@ async function loadDashboard() {
             .eq('id', authData.user.id)
             .single();
 
-    if (profileError || profile.role !== 'admin' ||
+    if (profileError || !profile ||
+        profile.role !== 'admin' ||
         profile.status !== 'approved') {
+
         message.textContent = 'Access denied.';
         await supabase.auth.signOut();
         window.location.href = 'login.html';
         return;
     }
 
-    await loadPendingUsers();
+    await loadAllUsers();
 }
 
-async function loadPendingUsers() {
+async function loadAllUsers() {
+
+    message.textContent = 'Loading registered users...';
+    allUsers.innerHTML = '';
+
     const { data, error } = await supabase
         .from('profiles')
-        .select('id,full_name,status')
-        .eq('status', 'pending')
-        .eq('role', 'user');
+        .select('id, full_name, status, role, created_at')
+        .eq('role', 'user')
+        .order('created_at', { ascending: false });
 
     if (error) {
-        message.textContent = error.message;
+        message.textContent = 'Error loading users: ' + error.message;
         return;
     }
-
-    pendingUsers.innerHTML = '';
 
     if (!data || data.length === 0) {
-        message.textContent = 'No pending users.';
+        stats.textContent = 'Total users: 0';
+        message.textContent = 'No registered users found.';
         return;
     }
 
-    message.textContent = 'Registration requests: ' + data.length;
+    const pendingCount = data.filter(
+        user => user.status === 'pending'
+    ).length;
+
+    const approvedCount = data.filter(
+        user => user.status === 'approved'
+    ).length;
+
+    const rejectedCount = data.filter(
+        user => user.status === 'rejected'
+    ).length;
+
+    stats.textContent =
+        'Total: ' + data.length +
+        ' | Pending: ' + pendingCount +
+        ' | Approved: ' + approvedCount +
+        ' | Rejected: ' + rejectedCount;
+
+    message.textContent = 'Registered users: ' + data.length;
 
     data.forEach(user => {
+
         const card = document.createElement('div');
-        card.className = 'card';
+        card.className = 'user-card';
 
         const name = document.createElement('h3');
         name.textContent = user.full_name || 'Unnamed user';
 
-        const approve = document.createElement('button');
-        approve.textContent = 'Approve';
-        approve.className = 'btn';
+        const status = document.createElement('p');
+        status.className = 'status ' + user.status;
+        status.textContent = 'Status: ' + user.status.toUpperCase();
 
-        approve.addEventListener('click', () =>
-            updateStatus(user.id, 'approved')
-        );
+        const date = document.createElement('p');
+        date.textContent = 'Registered: ' +
+            new Date(user.created_at).toLocaleString();
 
-        const reject = document.createElement('button');
-        reject.textContent = 'Reject';
-        reject.className = 'btn';
+        card.append(name, status, date);
 
-        reject.addEventListener('click', () =>
-            updateStatus(user.id, 'rejected')
-        );
+        if (user.status !== 'approved') {
 
-        card.append(name, approve, reject);
-        pendingUsers.appendChild(card);
+            const approve = document.createElement('button');
+            approve.textContent = 'Approve';
+            approve.className = 'btn';
+
+            approve.addEventListener('click', () =>
+                updateStatus(user.id, 'approved')
+            );
+
+            card.appendChild(approve);
+        }
+
+        if (user.status !== 'rejected') {
+
+            const reject = document.createElement('button');
+            reject.textContent = 'Reject';
+            reject.className = 'btn';
+
+            reject.addEventListener('click', () =>
+                updateStatus(user.id, 'rejected')
+            );
+
+            card.appendChild(reject);
+        }
+
+        allUsers.appendChild(card);
+
     });
 }
 
-async function updateStatus(userId, status) {
-    message.textContent = 'Updating...';
+async function updateStatus(userId, newStatus) {
+
+    message.textContent = 'Updating user status...';
 
     const { error } = await supabase.rpc(
         'admin_set_user_status',
         {
             target_user_id: userId,
-            new_status: status
+            new_status: newStatus
         }
     );
 
     if (error) {
-        message.textContent = error.message;
+        message.textContent = 'Update failed: ' + error.message;
         return;
     }
 
-    message.textContent = 'User status updated.';
-    await loadPendingUsers();
+    message.textContent = 'User status updated successfully!';
+
+    await loadAllUsers();
 }
+
+document.getElementById('refreshBtn')
+    .addEventListener('click', loadAllUsers);
 
 document.getElementById('logoutBtn')
     .addEventListener('click', async () => {
+
         await supabase.auth.signOut();
+
         window.location.href = 'login.html';
     });
 
 loadDashboard();
+
 </script>
 
 </body>
