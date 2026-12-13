@@ -10,73 +10,20 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-main {
-    max-width: 1100px;
-    margin: 25px auto;
-    padding: 15px;
-}
-.panel {
-    background: white;
-    padding: 20px;
-    margin-bottom: 22px;
-    border-radius: 10px;
-    box-shadow: 0 2px 9px rgba(0,0,0,.08);
-}
-input, select, textarea {
-    width: 100%;
-    padding: 11px;
-    margin: 7px 0 14px;
-    box-sizing: border-box;
-}
-button {
-    padding: 10px 15px;
-    margin: 5px 4px 5px 0;
-    cursor: pointer;
-}
-button:disabled {
-    opacity: .6;
-    cursor: not-allowed;
-}
-.file-entry {
-    border: 1px solid #ddd;
-    padding: 15px;
-    margin: 12px 0;
-    border-radius: 8px;
-}
-.file-entry label {
-    display: block;
-    font-weight: bold;
-}
-.file-entry small {
-    color: #555;
-}
-.file-actions {
-    margin-top: 10px;
-}
-#statusMessage, #uploadMessage {
-    padding: 10px;
-    margin: 10px 0;
-    overflow-wrap: anywhere;
-}
-.success {
-    color: #075b20;
-    background: #e2f7e8;
-}
-.error {
-    color: #a00000;
-    background: #ffe5e5;
-}
-.hidden {
-    display: none;
-}
-.danger {
-    background: #b00020;
-    color: white;
-}
-.document-title {
-    font-size: 18px;
-    font-weight: bold;
-}
+main { max-width:1100px; margin:25px auto; padding:15px; }
+.panel { background:white; padding:20px; margin-bottom:22px; border-radius:10px; box-shadow:0 2px 9px #00000014; }
+input,select,textarea { width:100%; padding:11px; margin:7px 0 14px; box-sizing:border-box; }
+button { padding:10px 15px; margin:5px 4px 5px 0; cursor:pointer; }
+button:disabled { opacity:.6; cursor:not-allowed; }
+.file-entry { border:1px solid #ddd; padding:15px; margin:12px 0; border-radius:8px; }
+.file-entry label { display:block; font-weight:bold; }
+.file-actions { margin-top:10px; }
+#statusMessage,#uploadMessage { padding:10px; margin:10px 0; overflow-wrap:anywhere; }
+.success { color:#075b20; background:#e2f7e8; }
+.error { color:#a00000; background:#ffe5e5; }
+.hidden { display:none !important; }
+.danger { background:#b00020; color:white; }
+.document-title { font-size:18px; font-weight:bold; }
 </style>
 </head>
 
@@ -90,19 +37,18 @@ button:disabled {
 
 <main>
     <h2 id="welcome">Welcome to SANO FILEHUB</h2>
-    <p id="statusMessage">Connecting to SANO FILEHUB...</p>
+    <p id="statusMessage">Starting SANO FILEHUB...</p>
 
     <div id="dashboardContent" class="hidden">
 
         <section class="panel">
             <h2>Add Documents</h2>
-            <p>Hitamo files nyinshi icyarimwe. Buri file uzayiha amakuru yayo.</p>
+            <p>Select files nyinshi icyarimwe. Buri file uzayiha amakuru yayo.</p>
 
             <label for="fileInput"><strong>Select Documents</strong></label>
             <input type="file" id="fileInput" multiple>
 
             <div id="selectedFiles"></div>
-
             <p id="uploadMessage"></p>
             <button id="uploadBtn" type="button">Upload All Documents</button>
         </section>
@@ -111,8 +57,7 @@ button:disabled {
             <h2>My Documents</h2>
 
             <label for="searchInput">Search documents</label>
-            <input type="search" id="searchInput"
-                   placeholder="Search by name or description...">
+            <input type="search" id="searchInput" placeholder="Search by name or description...">
 
             <label for="categoryFilter">Filter by category</label>
             <select id="categoryFilter">
@@ -125,7 +70,7 @@ button:disabled {
             </select>
 
             <button id="refreshBtn" type="button">Refresh Documents</button>
-            <div id="fileList">Loading documents...</div>
+            <div id="fileList">Documents will appear here.</div>
         </section>
 
     </div>
@@ -138,9 +83,9 @@ button:disabled {
 <script>
 "use strict";
 
-// =====================================
-// 1. SUPABASE CONNECTION
-// =====================================
+// ======================================
+// 1. SUPABASE SETTINGS
+// ======================================
 
 const SUPABASE_URL =
     "https://mlqbybxyytkbgzlngoxr.supabase.co";
@@ -158,39 +103,73 @@ const fileList = document.getElementById("fileList");
 
 const categories = ["PDF", "Photo", "Word", "Excel", "Other"];
 
-function showStatus(message, type = "error") {
+function showStatus(message, type = "") {
     statusMessage.textContent = message;
     statusMessage.className = type;
 }
 
-// Check whether Supabase library loaded.
-if (!window.supabase || !window.supabase.createClient) {
-    showStatus(
-        "ERROR: Supabase library failed to load. Check your internet connection and refresh.",
-        "error"
-    );
-} else {
+// ======================================
+// 2. TIMEOUT FUNCTION
+// ======================================
+
+function withTimeout(promise, milliseconds, message) {
+    let timer;
+
+    const timeout = new Promise((resolve, reject) => {
+        timer = setTimeout(() => {
+            reject(new Error(message));
+        }, milliseconds);
+    });
+
+    return Promise.race([promise, timeout]).finally(() => {
+        clearTimeout(timer);
+    });
+}
+
+// ======================================
+// 3. CONNECT TO SUPABASE
+// ======================================
+
+function initializeSupabase() {
+    if (!window.supabase || !window.supabase.createClient) {
+        showStatus(
+            "ERROR: Supabase library failed to load. Check internet connection and refresh.",
+            "error"
+        );
+        return false;
+    }
+
     try {
         db = window.supabase.createClient(
             SUPABASE_URL,
-            SUPABASE_KEY
+            SUPABASE_KEY,
+            {
+                auth: {
+                    persistSession: true,
+                    autoRefreshToken: true,
+                    detectSessionInUrl: true
+                }
+            }
         );
+
+        return true;
+
     } catch (error) {
         showStatus(
-            "Supabase connection error: " + error.message,
+            "Supabase initialization error: " + error.message,
             "error"
         );
+        return false;
     }
 }
 
-
-// =====================================
-// 2. HELPER FUNCTIONS
-// =====================================
+// ======================================
+// 4. HELPER FUNCTIONS
+// ======================================
 
 function getCategory(file) {
     const name = file.name.toLowerCase();
-    const type = file.type.toLowerCase();
+    const type = (file.type || "").toLowerCase();
 
     if (type === "application/pdf" || name.endsWith(".pdf")) {
         return "PDF";
@@ -220,45 +199,63 @@ function todayDate() {
     const local = new Date(
         now.getTime() - now.getTimezoneOffset() * 60000
     );
+
     return local.toISOString().split("T")[0];
 }
 
-
-// =====================================
-// 3. CHECK USER AND ADMIN ACCOUNT
-// =====================================
+// ======================================
+// 5. CHECK ACCOUNT
+// ======================================
 
 async function startDashboard() {
-
     showStatus("Checking your account...", "");
 
     try {
-
         if (!db) {
-            throw new Error("Supabase client is not available.");
+            throw new Error("Supabase client is not initialized.");
         }
 
-        const { data, error } = await db.auth.getSession();
+        showStatus("Checking login session...", "");
+
+        const { data, error } = await withTimeout(
+            db.auth.getSession(),
+            12000,
+            "Session check timed out. Supabase did not respond within 12 seconds. Check internet connection and try again."
+        );
 
         if (error) {
             throw new Error("Session error: " + error.message);
         }
 
         if (!data || !data.session || !data.session.user) {
-            window.location.replace("login.html");
+            showStatus("No active login session. Redirecting to Login...", "");
+            setTimeout(() => {
+                window.location.replace("login.html");
+            }, 1000);
             return;
         }
 
         currentUser = data.session.user;
 
-        const { data: profile, error: profileError } = await db
-            .from("profiles")
-            .select("full_name, role, status")
-            .eq("id", currentUser.id)
-            .single();
+        showStatus("Login found. Checking your profile...", "");
+
+        const profileResult = await withTimeout(
+            db
+                .from("profiles")
+                .select("full_name, role, status")
+                .eq("id", currentUser.id)
+                .single(),
+            12000,
+            "Profile check timed out. Supabase did not respond within 12 seconds."
+        );
+
+        const profile = profileResult.data;
+        const profileError = profileResult.error;
 
         if (profileError) {
-            throw new Error("Profile error: " + profileError.message);
+            throw new Error(
+                "Profile error: " + profileError.message
+            );
         }
 
         if (!profile) {
@@ -275,8 +272,8 @@ async function startDashboard() {
             return;
         }
 
-        // Send approved Admin to Admin Dashboard.
         if (profile.role === "admin") {
+            showStatus("Admin account found. Opening Admin Dashboard...", "");
             window.location.replace("admin.html");
             return;
         }
@@ -288,13 +285,14 @@ async function startDashboard() {
         document.getElementById("welcome").textContent =
             "Welcome, " + (profile.full_name || "User");
 
-        statusMessage.classList.add("hidden");
+        showStatus("Account verified successfully.", "success");
         dashboardContent.classList.remove("hidden");
 
         await loadDocuments();
 
-    } catch (error) {
+        statusMessage.classList.add("hidden");
 
+    } catch (error) {
         showStatus(
             "Dashboard error: " + error.message,
             "error"
@@ -302,13 +300,11 @@ async function startDashboard() {
     }
 }
 
-
-// =====================================
-// 4. SELECT FILES
-// =====================================
+// ======================================
+// 6. SELECT FILES
+// ======================================
 
 document.getElementById("fileInput").addEventListener("change", function() {
-
     const files = Array.from(this.files || []);
 
     files.forEach(file => {
@@ -325,9 +321,7 @@ document.getElementById("fileInput").addEventListener("change", function() {
     renderSelectedFiles();
 });
 
-
 function renderSelectedFiles() {
-
     const container = document.getElementById("selectedFiles");
     container.replaceChildren();
 
@@ -337,13 +331,11 @@ function renderSelectedFiles() {
     }
 
     selectedFiles.forEach((entry, index) => {
-
         const card = document.createElement("div");
         card.className = "file-entry";
 
         const heading = document.createElement("h3");
-        heading.textContent =
-            "File " + (index + 1) + ": " + entry.file.name;
+        heading.textContent = "File " + (index + 1) + ": " + entry.file.name;
         card.appendChild(heading);
 
         const nameLabel = document.createElement("label");
@@ -354,11 +346,9 @@ function renderSelectedFiles() {
         nameInput.type = "text";
         nameInput.value = entry.name;
         nameInput.required = true;
-
         nameInput.addEventListener("input", () => {
             entry.name = nameInput.value;
         });
-
         card.appendChild(nameInput);
 
         const categoryLabel = document.createElement("label");
@@ -375,11 +365,9 @@ function renderSelectedFiles() {
         });
 
         categorySelect.value = entry.category;
-
         categorySelect.addEventListener("change", () => {
             entry.category = categorySelect.value;
         });
-
         card.appendChild(categorySelect);
 
         const dateLabel = document.createElement("label");
@@ -390,11 +378,9 @@ function renderSelectedFiles() {
         dateInput.type = "date";
         dateInput.value = entry.receivedDate;
         dateInput.required = true;
-
         dateInput.addEventListener("change", () => {
             entry.receivedDate = dateInput.value;
         });
-
         card.appendChild(dateInput);
 
         const descriptionLabel = document.createElement("label");
@@ -403,39 +389,34 @@ function renderSelectedFiles() {
 
         const descriptionInput = document.createElement("textarea");
         descriptionInput.rows = 3;
-        descriptionInput.placeholder =
-            "Write information about this document...";
+        descriptionInput.placeholder = "Write information about this document...";
         descriptionInput.value = entry.description;
-
         descriptionInput.addEventListener("input", () => {
             entry.description = descriptionInput.value;
         });
-
         card.appendChild(descriptionInput);
 
         const removeButton = document.createElement("button");
         removeButton.type = "button";
         removeButton.textContent = "Remove This File";
         removeButton.className = "danger";
-
         removeButton.addEventListener("click", () => {
             selectedFiles.splice(index, 1);
             renderSelectedFiles();
         });
-
         card.appendChild(removeButton);
+
         container.appendChild(card);
     });
 }
 
-
-// =====================================
-// 5. UPLOAD ALL FILES
-// =====================================
+// ======================================
+// 7. UPLOAD DOCUMENTS
+// ======================================
 
 async function uploadAllDocuments() {
-
     if (!currentUser || !db) {
+        alert("Your account is not ready. Please refresh the page.");
         return;
     }
 
@@ -449,7 +430,6 @@ async function uploadAllDocuments() {
     }
 
     for (const entry of selectedFiles) {
-
         if (!entry.name.trim() || !entry.receivedDate) {
             message.textContent =
                 "Please enter a name and date for every document.";
@@ -471,9 +451,7 @@ async function uploadAllDocuments() {
     const errors = [];
 
     try {
-
         for (let i = 0; i < selectedFiles.length; i++) {
-
             const entry = selectedFiles[i];
 
             message.textContent =
@@ -484,11 +462,9 @@ async function uploadAllDocuments() {
                 /[^a-zA-Z0-9._-]/g, "_"
             );
 
-            const path =
-                currentUser.id + "/" +
+            const path = currentUser.id + "/" +
                 crypto.randomUUID() + "_" + safeName;
 
-            // Upload actual file.
             const { error: storageError } = await db.storage
                 .from("user-documents")
                 .upload(path, entry.file, {
@@ -497,13 +473,10 @@ async function uploadAllDocuments() {
                 });
 
             if (storageError) {
-                errors.push(
-                    entry.file.name + ": " + storageError.message
-                );
+                errors.push(entry.file.name + ": " + storageError.message);
                 continue;
             }
 
-            // Save file details.
             const { error: databaseError } = await db
                 .from("documents")
                 .insert({
@@ -517,15 +490,9 @@ async function uploadAllDocuments() {
                 });
 
             if (databaseError) {
+                await db.storage.from("user-documents").remove([path]);
 
-                await db.storage
-                    .from("user-documents")
-                    .remove([path]);
-
-                errors.push(
-                    entry.file.name + ": " + databaseError.message
-                );
-
+                errors.push(entry.file.name + ": " + databaseError.message);
                 continue;
             }
 
@@ -539,21 +506,17 @@ async function uploadAllDocuments() {
         renderSelectedFiles();
 
         if (errors.length > 0) {
-            message.textContent =
-                "Some files were not uploaded: " + errors.join(" | ");
+            message.textContent = "Some files were not uploaded: " + errors.join(" | ");
             message.className = "error";
         } else {
-            message.textContent =
-                "All documents uploaded successfully!";
+            message.textContent = "All documents uploaded successfully!";
             message.className = "success";
         }
 
         await loadDocuments();
 
     } catch (error) {
-
-        message.textContent =
-            "Upload error: " + error.message;
+        message.textContent = "Upload error: " + error.message;
         message.className = "error";
 
     } finally {
@@ -561,19 +524,16 @@ async function uploadAllDocuments() {
     }
 }
 
-
-// =====================================
-// 6. LOAD DOCUMENTS
-// =====================================
+// ======================================
+// 8. LOAD DOCUMENTS
+// ======================================
 
 async function loadDocuments() {
-
     if (!currentUser || !db) return;
 
     fileList.textContent = "Loading documents...";
 
     try {
-
         const { data, error } = await db
             .from("documents")
             .select("*")
@@ -588,7 +548,6 @@ async function loadDocuments() {
         const category = document.getElementById("categoryFilter").value;
 
         const filtered = (data || []).filter(doc => {
-
             const matchesSearch =
                 (doc.document_name || "").toLowerCase().includes(search) ||
                 (doc.description || "").toLowerCase().includes(search) ||
@@ -608,7 +567,6 @@ async function loadDocuments() {
         }
 
         filtered.forEach(doc => {
-
             const card = document.createElement("div");
             card.className = "file-entry";
 
@@ -617,24 +575,18 @@ async function loadDocuments() {
             title.textContent = doc.document_name;
             card.appendChild(title);
 
-            const categoryText = document.createElement("p");
-            categoryText.textContent = "Category: " + doc.category;
-            card.appendChild(categoryText);
+            const details = [
+                "Category: " + doc.category,
+                "Date received: " + doc.received_date,
+                "Original file: " + doc.original_file_name,
+                "Description: " + (doc.description || "No description")
+            ];
 
-            const dateText = document.createElement("p");
-            dateText.textContent =
-                "Date received: " + doc.received_date;
-            card.appendChild(dateText);
-
-            const originalName = document.createElement("p");
-            originalName.textContent =
-                "Original file: " + doc.original_file_name;
-            card.appendChild(originalName);
-
-            const description = document.createElement("p");
-            description.textContent =
-                "Description: " + (doc.description || "No description");
-            card.appendChild(description);
+            details.forEach(value => {
+                const p = document.createElement("p");
+                p.textContent = value;
+                card.appendChild(p);
+            });
 
             const actions = document.createElement("div");
             actions.className = "file-actions";
@@ -642,32 +594,26 @@ async function loadDocuments() {
             const previewButton = document.createElement("button");
             previewButton.type = "button";
             previewButton.textContent = "Preview / Print";
-
             previewButton.addEventListener("click", () => {
                 previewFile(doc.file_path);
             });
-
             actions.appendChild(previewButton);
 
             const downloadButton = document.createElement("button");
             downloadButton.type = "button";
             downloadButton.textContent = "Download";
-
             downloadButton.addEventListener("click", () => {
                 downloadFile(doc.file_path, doc.original_file_name);
             });
-
             actions.appendChild(downloadButton);
 
             const deleteButton = document.createElement("button");
             deleteButton.type = "button";
             deleteButton.textContent = "Delete";
             deleteButton.className = "danger";
-
             deleteButton.addEventListener("click", () => {
                 deleteDocument(doc);
             });
-
             actions.appendChild(deleteButton);
 
             card.appendChild(actions);
@@ -675,21 +621,16 @@ async function loadDocuments() {
         });
 
     } catch (error) {
-
-        fileList.textContent =
-            "Error loading documents: " + error.message;
+        fileList.textContent = "Error loading documents: " + error.message;
     }
 }
 
-
-// =====================================
-// 7. PREVIEW DOCUMENT
-// =====================================
+// ======================================
+// 9. PREVIEW DOCUMENT
+// ======================================
 
 async function previewFile(path) {
-
     try {
-
         const { data, error } = await db.storage
             .from("user-documents")
             .createSignedUrl(path, 300);
@@ -699,20 +640,16 @@ async function previewFile(path) {
         window.open(data.signedUrl, "_blank", "noopener");
 
     } catch (error) {
-
         alert("Preview error: " + error.message);
     }
 }
 
-
-// =====================================
-// 8. DOWNLOAD DOCUMENT
-// =====================================
+// ======================================
+// 10. DOWNLOAD DOCUMENT
+// ======================================
 
 async function downloadFile(path, originalName) {
-
     try {
-
         const { data, error } = await db.storage
             .from("user-documents")
             .download(path);
@@ -732,27 +669,22 @@ async function downloadFile(path, originalName) {
         setTimeout(() => URL.revokeObjectURL(url), 3000);
 
     } catch (error) {
-
         alert("Download error: " + error.message);
     }
 }
 
-
-// =====================================
-// 9. DELETE DOCUMENT
-// =====================================
+// ======================================
+// 11. DELETE DOCUMENT
+// ======================================
 
 async function deleteDocument(doc) {
-
     const confirmed = confirm(
-        "Are you sure you want to delete " +
-        doc.document_name + "?"
+        "Are you sure you want to delete " + doc.document_name + "?"
     );
 
     if (!confirmed) return;
 
     try {
-
         const { error: storageError } = await db.storage
             .from("user-documents")
             .remove([doc.file_path]);
@@ -766,27 +698,21 @@ async function deleteDocument(doc) {
             .eq("user_id", currentUser.id);
 
         if (databaseError) {
-            alert(
-                "File was removed, but database record delete failed: " +
-                databaseError.message
-            );
+            alert("Database delete failed: " + databaseError.message);
             return;
         }
 
         alert("Document deleted successfully.");
-
         await loadDocuments();
 
     } catch (error) {
-
         alert("Delete error: " + error.message);
     }
 }
 
-
-// =====================================
-// 10. BUTTONS AND SEARCH
-// =====================================
+// ======================================
+// 12. BUTTONS AND SEARCH
+// ======================================
 
 document.getElementById("uploadBtn")
     .addEventListener("click", uploadAllDocuments);
@@ -802,24 +728,27 @@ document.getElementById("categoryFilter")
 
 document.getElementById("logoutBtn")
     .addEventListener("click", async () => {
-
-        if (db) {
-            await db.auth.signOut();
+        try {
+            if (db) {
+                await db.auth.signOut();
+            }
+        } finally {
+            window.location.replace("login.html");
         }
-
-        window.location.replace("login.html");
     });
 
+// ======================================
+// 13. START WHEN PAGE LOADS
+// ======================================
 
-// =====================================
-// 11. START DASHBOARD
-// =====================================
+window.addEventListener("load", function() {
+    showStatus("Page loaded. Connecting to Supabase...", "");
 
-if (db) {
-    startDashboard();
-}
+    if (initializeSupabase()) {
+        startDashboard();
+    }
+});
 
 </script>
-
 </body>
 </html>
