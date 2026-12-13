@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -79,6 +79,21 @@
 .document-actions {
     margin-top: 12px;
 }
+
+.error-message {
+    color: #b00020;
+    overflow-wrap: anywhere;
+}
+
+.success-message {
+    color: green;
+    overflow-wrap: anywhere;
+}
+
+button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
 </style>
 </head>
 
@@ -88,7 +103,7 @@
     <div class="logo">SANO FILEHUB ADMIN</div>
     <nav>
         <a href="index.html">Home</a>
-        <button id="logoutBtn">Logout</button>
+        <button id="logoutBtn" type="button">Logout</button>
     </nav>
 </header>
 
@@ -97,508 +112,662 @@
     <p>Manage users and public documents.</p>
 </section>
 
-<!-- MANAGE USERS -->
-
 <section class="admin-section">
+    <h2>Manage Registered Users</h2>
 
-<h2>Manage Registered Users</h2>
+    <div class="stats" id="stats">Checking admin account...</div>
+    <p id="message">Please wait...</p>
 
-<div class="stats" id="stats">Loading users...</div>
-<p id="message">Checking admin account...</p>
+    <div id="allUsers"></div>
 
-<div id="allUsers"></div>
-
-<button id="refreshBtn" class="btn">Refresh Users</button>
-
+    <button id="refreshBtn" class="btn" type="button">
+        Refresh Users
+    </button>
 </section>
 
-
-<!-- ADD DOCUMENT -->
-
 <section class="admin-section">
+    <h2>Manage Public Documents</h2>
 
-<h2>Manage Public Documents</h2>
+    <form id="documentForm">
 
-<form id="documentForm">
+        <label>Document Title</label>
+        <input
+            type="text"
+            id="documentTitle"
+            placeholder="Enter document title"
+            required
+        >
 
-<label>Document Title</label>
-<input
-    type="text"
-    id="documentTitle"
-    placeholder="Enter document title"
-    required
->
+        <label>Category</label>
+        <select id="documentCategory" required>
+            <option value="">Select Category</option>
+            <option value="CV Templates">CV Templates</option>
+            <option value="Application Letters">Application Letters</option>
+            <option value="Official Forms">Official Forms</option>
+            <option value="Business Documents">Business Documents</option>
+            <option value="Education Documents">Education Documents</option>
+            <option value="Books">Books</option>
+            <option value="Pictures">Pictures</option>
+            <option value="Other">Other</option>
+        </select>
 
-<label>Category</label>
-<select id="documentCategory" required>
-    <option value="">Select Category</option>
-    <option value="CV Templates">CV Templates</option>
-    <option value="Application Letters">Application Letters</option>
-    <option value="Official Forms">Official Forms</option>
-    <option value="Business Documents">Business Documents</option>
-    <option value="Education Documents">Education Documents</option>
-    <option value="Books">Books</option>
-    <option value="Pictures">Pictures</option>
-    <option value="Other">Other</option>
-</select>
+        <label>Description</label>
+        <textarea
+            id="documentDescription"
+            placeholder="Describe this document"
+        ></textarea>
 
-<label>Description</label>
-<textarea id="documentDescription"
-placeholder="Describe this document"></textarea>
+        <label>Instructions</label>
+        <textarea
+            id="documentInstructions"
+            placeholder="Explain how to use this document"
+        ></textarea>
 
-<label>Instructions</label>
-<textarea id="documentInstructions"
-placeholder="Explain how to use this document"></textarea>
+        <label>Choose File</label>
+        <input
+            type="file"
+            id="documentFile"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.webp"
+            required
+        >
 
-<label>Choose File</label>
-<input
-    type="file"
-    id="documentFile"
-    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.webp"
-    required
->
+        <p class="small-note">
+            Maximum file size: 50 MB. Upload only files you have permission to share.
+        </p>
 
-<p class="small-note">
-Maximum file size: 50 MB. Upload only files you have permission to share.
-</p>
+        <button type="submit" class="btn" id="uploadBtn">
+            Upload Document
+        </button>
 
-<button type="submit" class="btn" id="uploadBtn">
-Upload Document
-</button>
+    </form>
 
-</form>
-
-<p id="documentMessage"></p>
-
+    <p id="documentMessage"></p>
 </section>
 
-
-<!-- DOCUMENT LIST -->
-
 <section class="admin-section">
+    <h2>All Public Documents</h2>
 
-<h2>All Public Documents</h2>
+    <button id="refreshDocumentsBtn" class="btn" type="button">
+        Refresh Documents
+    </button>
 
-<button id="refreshDocumentsBtn" class="btn">
-Refresh Documents
-</button>
-
-<div id="documentsList">Loading documents...</div>
-
+    <div id="documentsList">Waiting...</div>
 </section>
-
 
 <footer>
-<p>© 2026 SANO FILEHUB | Developed by Sano</p>
+    <p>© 2026 SANO FILEHUB | Developed by Sano</p>
 </footer>
 
+<!-- Supabase JavaScript library -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script type="module">
+<script>
+'use strict';
 
-import { createClient } from
-'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+// SUPABASE CONNECTION
 
 const SUPABASE_URL =
-'https://mlqbybxyytkbgzlngoxr.supabase.co';
+    'https://mlqbybxyytkbgzlngoxr.supabase.co';
 
 const SUPABASE_KEY =
-'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
-
-const supabase = createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
-
-const message = document.getElementById('message');
-const allUsers = document.getElementById('allUsers');
-const stats = document.getElementById('stats');
-
-const documentMessage =
-document.getElementById('documentMessage');
-
-const documentsList =
-document.getElementById('documentsList');
-
-let adminUserId = null;
+    'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
 
 const BASE_URL =
-'https://isano12.github.io/sano-filehub/';
+    'https://isano12.github.io/sano-filehub/';
+
+const createClient = window.supabase?.createClient;
+
+const message = window.document.getElementById('message');
+const stats = window.document.getElementById('stats');
+const allUsers = window.document.getElementById('allUsers');
+
+const documentMessage =
+    window.document.getElementById('documentMessage');
+
+const documentsList =
+    window.document.getElementById('documentsList');
+
+const uploadBtn =
+    window.document.getElementById('uploadBtn');
+
+let supabaseClient = null;
+let adminUserId = null;
 
 
-// CHECK ADMIN
+// DISPLAY MESSAGES
 
-async function loadDashboard() {
-
-    const { data: authData, error: authError } =
-        await supabase.auth.getUser();
-
-    if (authError || !authData.user) {
-        window.location.href = 'login.html';
-        return;
-    }
-
-    const { data: profile, error: profileError } =
-        await supabase
-        .from('profiles')
-        .select('role,status')
-        .eq('id', authData.user.id)
-        .single();
-
-    if (
-        profileError ||
-        !profile ||
-        profile.role !== 'admin' ||
-        profile.status !== 'approved'
-    ) {
-        await supabase.auth.signOut();
-        window.location.href = 'login.html';
-        return;
-    }
-
-    adminUserId = authData.user.id;
-
-    await loadAllUsers();
-    await loadPublicDocuments();
+function showMessage(element, text, type = '') {
+    element.textContent = text;
+    element.className = type;
 }
 
 
-// MANAGE USERS
+// CHECK SUPABASE
 
-async function loadAllUsers() {
-
-    message.textContent = 'Loading users...';
-    allUsers.innerHTML = '';
-
-    const { data, error } = await supabase
-    .from('profiles')
-    .select('id,full_name,status,role,created_at')
-    .eq('role', 'user')
-    .order('created_at', { ascending: false });
-
-    if (error) {
-        message.textContent = error.message;
-        return;
-    }
-
-    if (!data || data.length === 0) {
-        stats.textContent = 'Total users: 0';
-        message.textContent = 'No users found.';
-        return;
-    }
-
-    const pending = data.filter(u => u.status === 'pending').length;
-    const approved = data.filter(u => u.status === 'approved').length;
-    const rejected = data.filter(u => u.status === 'rejected').length;
-
-    stats.textContent =
-        'Total: ' + data.length +
-        ' | Pending: ' + pending +
-        ' | Approved: ' + approved +
-        ' | Rejected: ' + rejected;
-
-    message.textContent = 'Registered users: ' + data.length;
-
-    data.forEach(user => {
-
-        const card = document.createElement('div');
-        card.className = 'user-card';
-
-        const name = document.createElement('h3');
-        name.textContent = user.full_name || 'Unnamed user';
-
-        const status = document.createElement('p');
-        status.className = 'status ' + user.status;
-        status.textContent = 'Status: ' + user.status.toUpperCase();
-
-        const date = document.createElement('p');
-        date.textContent = 'Registered: ' +
-            new Date(user.created_at).toLocaleString();
-
-        card.append(name, status, date);
-
-        if (user.status !== 'approved') {
-            const approve = document.createElement('button');
-            approve.textContent = 'Approve';
-            approve.className = 'btn';
-            approve.onclick = () =>
-                updateStatus(user.id, 'approved');
-            card.appendChild(approve);
-        }
-
-        if (user.status !== 'rejected') {
-            const reject = document.createElement('button');
-            reject.textContent = 'Reject';
-            reject.className = 'btn';
-            reject.onclick = () =>
-                updateStatus(user.id, 'rejected');
-            card.appendChild(reject);
-        }
-
-        allUsers.appendChild(card);
-    });
-}
-
-
-async function updateStatus(userId, newStatus) {
-
-    message.textContent = 'Updating user...';
-
-    const { error } = await supabase.rpc(
-        'admin_set_user_status',
-        {
-            target_user_id: userId,
-            new_status: newStatus
-        }
+if (!createClient) {
+    showMessage(
+        message,
+        'ERROR: Supabase library failed to load. Refresh the page or check your internet connection.',
+        'error-message'
     );
 
-    if (error) {
-        message.textContent = error.message;
-        return;
-    }
+    stats.textContent = 'Connection unavailable';
 
-    message.textContent = 'User status updated!';
-    await loadAllUsers();
+} else {
+
+    supabaseClient = createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+
+    startDashboard();
 }
 
 
-// UPLOAD DOCUMENT
+// START DASHBOARD
 
-document.getElementById('documentForm')
-.addEventListener('submit', async (event) => {
+async function startDashboard() {
 
-    event.preventDefault();
-
-    if (!adminUserId) {
-        documentMessage.textContent = 'Admin not verified.';
-        return;
-    }
-
-    const title =
-        document.getElementById('documentTitle').value.trim();
-
-    const category =
-        document.getElementById('documentCategory').value;
-
-    const description =
-        document.getElementById('documentDescription').value.trim();
-
-    const instructions =
-        document.getElementById('documentInstructions').value.trim();
-
-    const file =
-        document.getElementById('documentFile').files[0];
-
-    if (!file) {
-        documentMessage.textContent = 'Choose a file.';
-        return;
-    }
-
-    if (file.size > 50 * 1024 * 1024) {
-        documentMessage.textContent =
-            'File exceeds the 50 MB limit.';
-        return;
-    }
-
-    const uploadBtn = document.getElementById('uploadBtn');
-    uploadBtn.disabled = true;
-
-    documentMessage.textContent = 'Uploading...';
-
-    const extension = file.name.includes('.')
-        ? file.name.split('.').pop().toLowerCase()
-        : 'file';
-
-    const filePath =
-        adminUserId + '/' +
-        crypto.randomUUID() + '.' + extension;
+    showMessage(message, 'Checking admin account...');
+    stats.textContent = 'Please wait...';
 
     try {
 
-        const { error: uploadError } = await supabase.storage
-            .from('public-documents')
-            .upload(filePath, file, {
-                upsert: false,
-                contentType: file.type || undefined
-            });
+        const { data: authData, error: authError } =
+            await supabaseClient.auth.getUser();
 
-        if (uploadError) throw uploadError;
-
-        const { data: inserted, error: insertError } =
-            await supabase
-            .from('public_documents')
-            .insert({
-                title,
-                category,
-                description,
-                instructions,
-                file_path: filePath,
-                original_file_name: file.name,
-                mime_type: file.type || null,
-                is_published: false
-            })
-            .select('id')
-            .single();
-
-        if (insertError) {
-
-            await supabase.storage
-                .from('public-documents')
-                .remove([filePath]);
-
-            throw insertError;
+        if (authError) {
+            throw authError;
         }
 
-        documentMessage.textContent =
-            'Uploaded successfully! Document is unpublished.';
+        if (!authData.user) {
+            window.location.href = 'login.html';
+            return;
+        }
 
-        document.getElementById('documentForm').reset();
+        const { data: profile, error: profileError } =
+            await supabaseClient
+                .from('profiles')
+                .select('role,status')
+                .eq('id', authData.user.id)
+                .single();
 
+        if (profileError) {
+            throw profileError;
+        }
+
+        if (
+            !profile ||
+            profile.role !== 'admin' ||
+            profile.status !== 'approved'
+        ) {
+            await supabaseClient.auth.signOut();
+            window.location.href = 'login.html';
+            return;
+        }
+
+        adminUserId = authData.user.id;
+
+        await loadAllUsers();
         await loadPublicDocuments();
 
     } catch (error) {
 
-        documentMessage.textContent =
-            'Upload failed: ' + error.message;
+        showMessage(
+            message,
+            'Dashboard error: ' + error.message,
+            'error-message'
+        );
 
-    } finally {
-
-        uploadBtn.disabled = false;
+        stats.textContent = 'Dashboard could not load.';
 
     }
+}
 
-});
+
+// LOAD USERS
+
+async function loadAllUsers() {
+
+    showMessage(message, 'Loading users...');
+    allUsers.innerHTML = '';
+    stats.textContent = 'Loading...';
+
+    try {
+
+        const { data, error } = await supabaseClient
+            .from('profiles')
+            .select('id,full_name,status,role,created_at')
+            .eq('role', 'user')
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            throw error;
+        }
+
+        const users = data || [];
+
+        const pending = users.filter(
+            user => user.status === 'pending'
+        ).length;
+
+        const approved = users.filter(
+            user => user.status === 'approved'
+        ).length;
+
+        const rejected = users.filter(
+            user => user.status === 'rejected'
+        ).length;
+
+        stats.textContent =
+            'Total: ' + users.length +
+            ' | Pending: ' + pending +
+            ' | Approved: ' + approved +
+            ' | Rejected: ' + rejected;
+
+        if (users.length === 0) {
+            showMessage(message, 'No users found.');
+            return;
+        }
+
+        showMessage(
+            message,
+            'Registered users: ' + users.length
+        );
+
+        users.forEach(user => {
+
+            const card = window.document.createElement('div');
+            card.className = 'user-card';
+
+            const name = window.document.createElement('h3');
+            name.textContent = user.full_name || 'Unnamed user';
+
+            const status = window.document.createElement('p');
+            status.className = 'status ' + user.status;
+            status.textContent =
+                'Status: ' + String(user.status).toUpperCase();
+
+            const date = window.document.createElement('p');
+            date.textContent =
+                'Registered: ' +
+                new Date(user.created_at).toLocaleString();
+
+            card.append(name, status, date);
+
+            if (user.status !== 'approved') {
+
+                const approve = window.document.createElement('button');
+                approve.type = 'button';
+                approve.textContent = 'Approve';
+                approve.className = 'btn';
+
+                approve.onclick = () =>
+                    updateStatus(user.id, 'approved');
+
+                card.appendChild(approve);
+            }
+
+            if (user.status !== 'rejected') {
+
+                const reject = window.document.createElement('button');
+                reject.type = 'button';
+                reject.textContent = 'Reject';
+                reject.className = 'btn';
+
+                reject.onclick = () =>
+                    updateStatus(user.id, 'rejected');
+
+                card.appendChild(reject);
+            }
+
+            allUsers.appendChild(card);
+
+        });
+
+    } catch (error) {
+
+        stats.textContent = 'Could not load users.';
+
+        showMessage(
+            message,
+            'Users error: ' + error.message,
+            'error-message'
+        );
+
+    }
+}
 
 
-// LOAD DOCUMENTS
+// APPROVE / REJECT USERS
+
+async function updateStatus(userId, newStatus) {
+
+    showMessage(message, 'Updating user...');
+
+    try {
+
+        const { error } = await supabaseClient.rpc(
+            'admin_set_user_status',
+            {
+                target_user_id: userId,
+                new_status: newStatus
+            }
+        );
+
+        if (error) {
+            throw error;
+        }
+
+        showMessage(
+            message,
+            'User status updated successfully!',
+            'success-message'
+        );
+
+        await loadAllUsers();
+
+    } catch (error) {
+
+        showMessage(
+            message,
+            'Update error: ' + error.message,
+            'error-message'
+        );
+
+    }
+}
+
+
+// UPLOAD PUBLIC DOCUMENT
+
+window.document
+    .getElementById('documentForm')
+    .addEventListener('submit', async function(event) {
+
+        event.preventDefault();
+
+        if (!adminUserId) {
+            showMessage(
+                documentMessage,
+                'Admin not verified.',
+                'error-message'
+            );
+            return;
+        }
+
+        const title =
+            window.document.getElementById('documentTitle').value.trim();
+
+        const category =
+            window.document.getElementById('documentCategory').value;
+
+        const description =
+            window.document.getElementById('documentDescription').value.trim();
+
+        const instructions =
+            window.document.getElementById('documentInstructions').value.trim();
+
+        const file =
+            window.document.getElementById('documentFile').files[0];
+
+        if (!file) {
+            showMessage(
+                documentMessage,
+                'Please choose a file.',
+                'error-message'
+            );
+            return;
+        }
+
+        if (file.size > 50 * 1024 * 1024) {
+            showMessage(
+                documentMessage,
+                'File exceeds the 50 MB limit.',
+                'error-message'
+            );
+            return;
+        }
+
+        uploadBtn.disabled = true;
+
+        showMessage(documentMessage, 'Uploading file...');
+
+        let filePath = null;
+        let uploaded = false;
+
+        try {
+
+            const extension = file.name.includes('.')
+                ? file.name.split('.').pop().toLowerCase()
+                : 'file';
+
+            filePath =
+                adminUserId + '/' +
+                window.crypto.randomUUID() + '.' + extension;
+
+            const { error: uploadError } =
+                await supabaseClient.storage
+                    .from('public-documents')
+                    .upload(filePath, file, {
+                        upsert: false,
+                        contentType: file.type || undefined
+                    });
+
+            if (uploadError) {
+                throw uploadError;
+            }
+
+            uploaded = true;
+
+            const { error: insertError } =
+                await supabaseClient
+                    .from('public_documents')
+                    .insert({
+                        title: title,
+                        category: category,
+                        description: description,
+                        instructions: instructions,
+                        file_path: filePath,
+                        original_file_name: file.name,
+                        mime_type: file.type || null,
+                        is_published: false
+                    });
+
+            if (insertError) {
+                throw insertError;
+            }
+
+            showMessage(
+                documentMessage,
+                'Uploaded successfully! Document is unpublished until you publish it.',
+                'success-message'
+            );
+
+            window.document
+                .getElementById('documentForm')
+                .reset();
+
+            await loadPublicDocuments();
+
+        } catch (error) {
+
+            if (uploaded && filePath) {
+                await supabaseClient.storage
+                    .from('public-documents')
+                    .remove([filePath]);
+            }
+
+            showMessage(
+                documentMessage,
+                'Upload failed: ' + error.message,
+                'error-message'
+            );
+
+        } finally {
+
+            uploadBtn.disabled = false;
+
+        }
+
+    });
+
+
+// LOAD PUBLIC DOCUMENTS
 
 async function loadPublicDocuments() {
 
-    documentsList.textContent = 'Loading...';
+    documentsList.textContent = 'Loading documents...';
 
-    const { data, error } = await supabase
-        .from('public_documents')
-        .select('*')
-        .order('created_at', { ascending: false });
+    try {
 
-    if (error) {
-        documentsList.textContent = error.message;
-        return;
-    }
+        const { data, error } = await supabaseClient
+            .from('public_documents')
+            .select('*')
+            .order('created_at', { ascending: false });
 
-    documentsList.innerHTML = '';
-
-    if (!data || data.length === 0) {
-        documentsList.textContent = 'No documents found.';
-        return;
-    }
-
-    data.forEach(doc => {
-
-        const card = document.createElement('div');
-        card.className = 'document-card';
-
-        const title = document.createElement('h3');
-        title.textContent = doc.title;
-
-        const category = document.createElement('p');
-        category.textContent = 'Category: ' + doc.category;
-
-        const description = document.createElement('p');
-        description.textContent =
-            'Description: ' + (doc.description || 'None');
-
-        const instructions = document.createElement('p');
-        instructions.textContent =
-            'Instructions: ' + (doc.instructions || 'None');
-
-        const status = document.createElement('p');
-        status.className =
-            doc.is_published ? 'published' : 'unpublished';
-
-        status.textContent =
-            doc.is_published ? 'PUBLISHED' : 'UNPUBLISHED';
-
-        const fileName = document.createElement('p');
-        fileName.textContent =
-            'File: ' + doc.original_file_name;
-
-        const url = BASE_URL +
-            'document.html?id=' + encodeURIComponent(doc.id);
-
-        const urlLabel = document.createElement('p');
-        urlLabel.textContent = 'Document URL:';
-
-        const urlText = document.createElement('span');
-        urlText.className = 'document-url';
-        urlText.textContent = doc.is_published
-            ? url
-            : 'URL will be available after publishing.';
-
-        const actions = document.createElement('div');
-        actions.className = 'document-actions';
-
-        const publishBtn = document.createElement('button');
-        publishBtn.className = 'btn';
-        publishBtn.textContent =
-            doc.is_published ? 'Unpublish' : 'Publish';
-
-        publishBtn.onclick = () =>
-            changePublishStatus(doc.id, !doc.is_published);
-
-        actions.appendChild(publishBtn);
-
-        if (doc.is_published) {
-
-            const copyBtn = document.createElement('button');
-            copyBtn.className = 'btn';
-            copyBtn.textContent = 'Copy Document URL';
-
-            copyBtn.onclick = async () => {
-                try {
-                    await navigator.clipboard.writeText(url);
-                    documentMessage.textContent =
-                        'Document URL copied successfully!';
-                } catch (error) {
-                    documentMessage.textContent =
-                        'Copy failed. Copy this URL manually: ' + url;
-                }
-            };
-
-            const openBtn = document.createElement('button');
-            openBtn.className = 'btn';
-            openBtn.textContent = 'Open Document Page';
-
-            openBtn.onclick = () => window.open(
-                url, '_blank', 'noopener'
-            );
-
-            actions.append(copyBtn, openBtn);
+        if (error) {
+            throw error;
         }
 
-        const deleteBtn = document.createElement('button');
-        deleteBtn.className = 'btn';
-        deleteBtn.textContent = 'Delete';
+        documentsList.innerHTML = '';
 
-        deleteBtn.onclick = () =>
-            deleteDocument(doc.id, doc.file_path, doc.title);
+        if (!data || data.length === 0) {
+            documentsList.textContent = 'No documents found.';
+            return;
+        }
 
-        actions.appendChild(deleteBtn);
+        data.forEach(item => {
 
-        card.append(
-            title,
-            category,
-            description,
-            instructions,
-            status,
-            fileName,
-            urlLabel,
-            urlText,
-            actions
-        );
+            const card = window.document.createElement('div');
+            card.className = 'document-card';
 
-        documentsList.appendChild(card);
+            const title = window.document.createElement('h3');
+            title.textContent = item.title;
 
-    });
+            const category = window.document.createElement('p');
+            category.textContent = 'Category: ' + item.category;
+
+            const description = window.document.createElement('p');
+            description.textContent =
+                'Description: ' + (item.description || 'None');
+
+            const instructions = window.document.createElement('p');
+            instructions.textContent =
+                'Instructions: ' + (item.instructions || 'None');
+
+            const status = window.document.createElement('p');
+            status.className =
+                item.is_published ? 'published' : 'unpublished';
+
+            status.textContent =
+                item.is_published ? 'PUBLISHED' : 'UNPUBLISHED';
+
+            const fileName = window.document.createElement('p');
+            fileName.textContent =
+                'File: ' + item.original_file_name;
+
+            const url = BASE_URL +
+                'document.html?id=' + encodeURIComponent(item.id);
+
+            const urlLabel = window.document.createElement('p');
+            urlLabel.textContent = 'Document URL:';
+
+            const urlText = window.document.createElement('span');
+            urlText.className = 'document-url';
+            urlText.textContent = item.is_published
+                ? url
+                : 'URL will be available after publishing.';
+
+            const actions = window.document.createElement('div');
+            actions.className = 'document-actions';
+
+            const publishBtn = window.document.createElement('button');
+            publishBtn.type = 'button';
+            publishBtn.className = 'btn';
+            publishBtn.textContent =
+                item.is_published ? 'Unpublish' : 'Publish';
+
+            publishBtn.onclick = () =>
+                changePublishStatus(item.id, !item.is_published);
+
+            actions.appendChild(publishBtn);
+
+            if (item.is_published) {
+
+                const copyBtn = window.document.createElement('button');
+                copyBtn.type = 'button';
+                copyBtn.className = 'btn';
+                copyBtn.textContent = 'Copy Document URL';
+
+                copyBtn.onclick = async () => {
+
+                    try {
+
+                        await navigator.clipboard.writeText(url);
+
+                        showMessage(
+                            documentMessage,
+                            'Document URL copied successfully!',
+                            'success-message'
+                        );
+
+                    } catch (error) {
+
+                        showMessage(
+                            documentMessage,
+                            'Copy failed. Copy this URL manually: ' + url,
+                            'error-message'
+                        );
+
+                    }
+
+                };
+
+                const openBtn = window.document.createElement('button');
+                openBtn.type = 'button';
+                openBtn.className = 'btn';
+                openBtn.textContent = 'Open Document Page';
+
+                openBtn.onclick = () => {
+                    window.open(url, '_blank', 'noopener');
+                };
+
+                actions.append(copyBtn, openBtn);
+            }
+
+            const deleteBtn = window.document.createElement('button');
+            deleteBtn.type = 'button';
+            deleteBtn.className = 'btn';
+            deleteBtn.textContent = 'Delete';
+
+            deleteBtn.onclick = () =>
+                deleteDocument(item.id, item.file_path, item.title);
+
+            actions.appendChild(deleteBtn);
+
+            card.append(
+                title,
+                category,
+                description,
+                instructions,
+                status,
+                fileName,
+                urlLabel,
+                urlText,
+                actions
+            );
+
+            documentsList.appendChild(card);
+
+        });
+
+    } catch (error) {
+
+        documentsList.textContent =
+            'Documents error: ' + error.message;
+
+    }
 }
 
 
@@ -606,82 +775,121 @@ async function loadPublicDocuments() {
 
 async function changePublishStatus(id, published) {
 
-    documentMessage.textContent = 'Updating...';
+    showMessage(documentMessage, 'Updating document...');
 
-    const { error } = await supabase
-        .from('public_documents')
-        .update({ is_published: published })
-        .eq('id', id);
+    try {
 
-    if (error) {
-        documentMessage.textContent = error.message;
-        return;
+        const { error } = await supabaseClient
+            .from('public_documents')
+            .update({ is_published: published })
+            .eq('id', id);
+
+        if (error) {
+            throw error;
+        }
+
+        showMessage(
+            documentMessage,
+            published ? 'Document published!' : 'Document unpublished!',
+            'success-message'
+        );
+
+        await loadPublicDocuments();
+
+    } catch (error) {
+
+        showMessage(
+            documentMessage,
+            'Update error: ' + error.message,
+            'error-message'
+        );
+
     }
-
-    documentMessage.textContent = published
-        ? 'Document published!'
-        : 'Document unpublished!';
-
-    await loadPublicDocuments();
 }
 
 
-// DELETE
+// DELETE DOCUMENT
 
 async function deleteDocument(id, filePath, title) {
 
-    if (!confirm('Delete "' + title + '" permanently?')) {
+    if (!window.confirm(
+        'Delete "' + title + '" permanently?'
+    )) {
         return;
     }
 
-    documentMessage.textContent = 'Deleting...';
+    showMessage(documentMessage, 'Deleting document...');
 
-    const { error: storageError } = await supabase.storage
-        .from('public-documents')
-        .remove([filePath]);
+    try {
 
-    if (storageError) {
-        documentMessage.textContent = storageError.message;
-        return;
+        const { error: databaseError } = await supabaseClient
+            .from('public_documents')
+            .delete()
+            .eq('id', id);
+
+        if (databaseError) {
+            throw databaseError;
+        }
+
+        const { error: storageError } = await supabaseClient.storage
+            .from('public-documents')
+            .remove([filePath]);
+
+        if (storageError) {
+            showMessage(
+                documentMessage,
+                'Document record deleted, but file removal failed: ' +
+                storageError.message,
+                'error-message'
+            );
+
+            await loadPublicDocuments();
+            return;
+        }
+
+        showMessage(
+            documentMessage,
+            'Document deleted successfully!',
+            'success-message'
+        );
+
+        await loadPublicDocuments();
+
+    } catch (error) {
+
+        showMessage(
+            documentMessage,
+            'Delete error: ' + error.message,
+            'error-message'
+        );
+
     }
-
-    const { error: databaseError } = await supabase
-        .from('public_documents')
-        .delete()
-        .eq('id', id);
-
-    if (databaseError) {
-        documentMessage.textContent = databaseError.message;
-        return;
-    }
-
-    documentMessage.textContent = 'Document deleted!';
-
-    await loadPublicDocuments();
 }
 
 
 // BUTTONS
 
-document.getElementById('refreshBtn')
-.addEventListener('click', loadAllUsers);
+window.document
+    .getElementById('refreshBtn')
+    .addEventListener('click', loadAllUsers);
 
-document.getElementById('refreshDocumentsBtn')
-.addEventListener('click', loadPublicDocuments);
+window.document
+    .getElementById('refreshDocumentsBtn')
+    .addEventListener('click', loadPublicDocuments);
 
-document.getElementById('logoutBtn')
-.addEventListener('click', async () => {
-    await supabase.auth.signOut();
-    window.location.href = 'login.html';
-});
+window.document
+    .getElementById('logoutBtn')
+    .addEventListener('click', async function() {
 
+        if (supabaseClient) {
+            await supabaseClient.auth.signOut();
+        }
 
-// START
+        window.location.href = 'login.html';
 
-loadDashboard();
+    });
 
 </script>
 
 </body>
 </html>
-```
