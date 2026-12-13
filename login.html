@@ -2,167 +2,652 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | SANO FILEHUB</title>
-    <link rel="stylesheet" href="style.css">
-    <style>
-        #message {
-            margin-top: 15px;
-            padding: 12px;
-            border-radius: 6px;
-            overflow-wrap: anywhere;
-        }
-        .login-error {
-            color: #a00000;
-            background: #ffe5e5;
-        }
-        .login-success {
-            color: #075b20;
-            background: #e2f7e8;
-        }
-        #loginBtn:disabled {
-            opacity: 0.6;
-            cursor: wait;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SANO FILEHUB - Dashboard</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+main {
+    max-width: 1100px;
+    margin: 25px auto;
+    padding: 15px;
+}
+.panel {
+    background: white;
+    padding: 20px;
+    margin-bottom: 22px;
+    border-radius: 10px;
+    box-shadow: 0 2px 9px rgba(0,0,0,.08);
+}
+input, select, textarea {
+    width: 100%;
+    padding: 11px;
+    margin: 7px 0 14px;
+    box-sizing: border-box;
+}
+button {
+    padding: 10px 15px;
+    margin: 5px 4px 5px 0;
+    cursor: pointer;
+}
+.file-entry {
+    border: 1px solid #ddd;
+    padding: 15px;
+    margin: 12px 0;
+    border-radius: 8px;
+}
+.file-entry label {
+    display: block;
+    font-weight: bold;
+}
+.file-entry small {
+    color: #555;
+}
+.file-actions {
+    margin-top: 10px;
+}
+#statusMessage, #uploadMessage {
+    padding: 10px;
+    margin: 10px 0;
+    overflow-wrap: anywhere;
+}
+.success {
+    color: #075b20;
+    background: #e2f7e8;
+}
+.error {
+    color: #a00000;
+    background: #ffe5e5;
+}
+.hidden {
+    display: none;
+}
+.danger {
+    background: #b00020;
+    color: white;
+}
+.document-title {
+    font-size: 18px;
+    font-weight: bold;
+}
+</style>
 </head>
 
 <body>
 
 <header>
-    <div class="logo">SANO FILEHUB</div>
-    <nav>
-        <a href="index.html">Home</a>
-        <a href="register.html">Register</a>
-    </nav>
+    <h1>SANO FILEHUB</h1>
+    <p>USER DASHBOARD</p>
+    <button id="logoutBtn">Logout</button>
 </header>
 
-<section class="hero">
-    <h1>Welcome Back!</h1>
-    <p>Login to access your personal documents.</p>
-</section>
+<main>
+    <h2 id="welcome">Welcome to SANO FILEHUB</h2>
+    <p id="statusMessage">Checking your account...</p>
 
-<section class="features">
-    <div class="card" style="max-width:420px;margin:auto;">
-        <h2>Login</h2>
+    <div id="dashboardContent" class="hidden">
 
-        <form id="loginForm">
-            <label>Email Address</label>
-            <input type="email" id="email"
-                placeholder="Enter your email" required>
+        <section class="panel">
+            <h2>Add Documents</h2>
+            <p>Hitamo files nyinshi icyarimwe. Buri file uzayiha amakuru yayo.</p>
 
-            <br><br>
+            <label for="fileInput"><strong>Select Documents</strong></label>
+            <input type="file" id="fileInput" multiple>
 
-            <label>Password</label>
-            <input type="password" id="password"
-                placeholder="Enter your password" required>
+            <div id="selectedFiles"></div>
 
-            <br><br>
+            <p id="uploadMessage"></p>
+            <button id="uploadBtn">Upload All Documents</button>
+        </section>
 
-            <button type="submit" class="btn" id="loginBtn">
-                Login
-            </button>
-        </form>
+        <section class="panel">
+            <h2>My Documents</h2>
 
-        <p id="message" role="status"></p>
+            <label for="searchInput">Search documents</label>
+            <input type="search" id="searchInput"
+                   placeholder="Search by name or description...">
 
-        <p>
-            Don't have an account?
-            <a href="register.html">Register here</a>
-        </p>
+            <label for="categoryFilter">Filter by category</label>
+            <select id="categoryFilter">
+                <option value="">All Categories</option>
+                <option value="PDF">PDF</option>
+                <option value="Photo">Photo</option>
+                <option value="Word">Word</option>
+                <option value="Excel">Excel</option>
+                <option value="Other">Other</option>
+            </select>
+
+            <button id="refreshBtn">Refresh Documents</button>
+            <div id="fileList">Loading documents...</div>
+        </section>
+
     </div>
-</section>
+</main>
 
 <footer>
     <p>© 2026 SANO FILEHUB | Developed by Sano</p>
 </footer>
 
-<script type="module">
-import { createClient } from
-'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-
+<script>
 const SUPABASE_URL =
-'https://mlqbybxyytkbgzlngoxr.supabase.co';
+    "https://mlqbybxyytkbgzlngoxr.supabase.co";
 
 const SUPABASE_KEY =
-'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
+    "sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt";
 
-const supabase = createClient(
+const db = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
 
-const form = document.getElementById('loginForm');
-const message = document.getElementById('message');
-const loginBtn = document.getElementById('loginBtn');
+let currentUser = null;
+let selectedFiles = [];
 
-function showMessage(text, type = 'error') {
-    message.textContent = text;
-    message.className =
-        type === 'success' ? 'login-success' : 'login-error';
+const statusMessage = document.getElementById("statusMessage");
+const dashboardContent = document.getElementById("dashboardContent");
+const fileList = document.getElementById("fileList");
+
+const categories = ["PDF", "Photo", "Word", "Excel", "Other"];
+
+function showStatus(message, type = "error") {
+    statusMessage.textContent = message;
+    statusMessage.className = type;
 }
 
-form.addEventListener('submit', async (event) => {
-    alert('LOGIN BUTTON IS WORKING');
-    event.preventDefault();
+function getCategory(file) {
+    const name = file.name.toLowerCase();
+    const type = file.type.toLowerCase();
 
-    loginBtn.disabled = true;
-    showMessage('Checking your account...', 'success');
+    if (type === "application/pdf" || name.endsWith(".pdf")) {
+        return "PDF";
+    }
 
-    const email = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value;
+    if (type.startsWith("image/")) {
+        return "Photo";
+    }
 
+    if (name.endsWith(".doc") || name.endsWith(".docx")) {
+        return "Word";
+    }
+
+    if (name.endsWith(".xls") || name.endsWith(".xlsx") ||
+        name.endsWith(".csv")) {
+        return "Excel";
+    }
+
+    return "Other";
+}
+
+function todayDate() {
+    const now = new Date();
+    const local = new Date(
+        now.getTime() - now.getTimezoneOffset() * 60000
+    );
+    return local.toISOString().split("T")[0];
+}
+
+async function startDashboard() {
     try {
-        const { data, error } =
-            await supabase.auth.signInWithPassword({
-                email,
-                password
-            });
+        const { data, error } = await db.auth.getSession();
 
         if (error) {
-            showMessage('Login failed: ' + error.message);
+            showStatus("Session error: " + error.message);
             return;
         }
 
-        const { data: profile, error: profileError } =
-            await supabase
-                .from('profiles')
-                .select('role, status')
-                .eq('id', data.user.id)
-                .single();
-
-        if (profileError || !profile) {
-            await supabase.auth.signOut();
-            showMessage(
-                'Profile error: ' +
-                (profileError?.message || 'Profile not found')
-            );
+        if (!data.session) {
+            window.location.replace("login.html");
             return;
         }
 
-        if (profile.status !== 'approved') {
-            await supabase.auth.signOut();
-            showMessage(
-                'Your account is waiting for administrator approval.'
-            );
+        currentUser = data.session.user;
+
+        const { data: profile, error: profileError } = await db
+            .from("profiles")
+            .select("full_name, role, status")
+            .eq("id", currentUser.id)
+            .single();
+
+        if (profileError) {
+            showStatus("Profile error: " + profileError.message);
             return;
         }
 
-        if (profile.role === 'admin') {
-            showMessage('Login successful! Opening Admin Dashboard...', 'success');
-            window.location.href = './admin.html';
-        } else {
-            showMessage('Login successful! Opening User Dashboard...', 'success');
-            window.location.href = './dashboard.html';
+        if (!profile || profile.status !== "approved") {
+            showStatus("Your account is not approved.");
+            return;
         }
+
+        if (profile.role === "admin") {
+            window.location.replace("admin.html");
+            return;
+        }
+
+        document.getElementById("welcome").textContent =
+            "Welcome, " + (profile.full_name || "User");
+
+        statusMessage.classList.add("hidden");
+        dashboardContent.classList.remove("hidden");
+
+        await loadDocuments();
 
     } catch (err) {
-        showMessage('Unexpected error: ' + err.message);
-    } finally {
-        loginBtn.disabled = false;
+        showStatus("Dashboard error: " + err.message);
     }
+}
+
+
+// ADD SELECTED FILES
+
+document.getElementById("fileInput").addEventListener("change", function() {
+    const files = Array.from(this.files || []);
+
+    files.forEach(file => {
+        selectedFiles.push({
+            file: file,
+            name: file.name.replace(/\.[^/.]+$/, ""),
+            category: getCategory(file),
+            receivedDate: todayDate(),
+            description: ""
+        });
+    });
+
+    this.value = "";
+    renderSelectedFiles();
 });
+
+
+function renderSelectedFiles() {
+    const container = document.getElementById("selectedFiles");
+    container.replaceChildren();
+
+    if (selectedFiles.length === 0) {
+        container.textContent = "No files selected yet.";
+        return;
+    }
+
+    selectedFiles.forEach((entry, index) => {
+        const card = document.createElement("div");
+        card.className = "file-entry";
+
+        const heading = document.createElement("h3");
+        heading.textContent = "File " + (index + 1) + ": " + entry.file.name;
+        card.appendChild(heading);
+
+        const nameLabel = document.createElement("label");
+        nameLabel.textContent = "Document Name";
+        card.appendChild(nameLabel);
+
+        const nameInput = document.createElement("input");
+        nameInput.type = "text";
+        nameInput.value = entry.name;
+        nameInput.required = true;
+        nameInput.addEventListener("input", () => {
+            entry.name = nameInput.value;
+        });
+        card.appendChild(nameInput);
+
+        const categoryLabel = document.createElement("label");
+        categoryLabel.textContent = "Category";
+        card.appendChild(categoryLabel);
+
+        const categorySelect = document.createElement("select");
+
+        categories.forEach(category => {
+            const option = document.createElement("option");
+            option.value = category;
+            option.textContent = category;
+            categorySelect.appendChild(option);
+        });
+
+        categorySelect.value = entry.category;
+        categorySelect.addEventListener("change", () => {
+            entry.category = categorySelect.value;
+        });
+        card.appendChild(categorySelect);
+
+        const dateLabel = document.createElement("label");
+        dateLabel.textContent = "Date Received";
+        card.appendChild(dateLabel);
+
+        const dateInput = document.createElement("input");
+        dateInput.type = "date";
+        dateInput.value = entry.receivedDate;
+        dateInput.required = true;
+        dateInput.addEventListener("change", () => {
+            entry.receivedDate = dateInput.value;
+        });
+        card.appendChild(dateInput);
+
+        const descriptionLabel = document.createElement("label");
+        descriptionLabel.textContent = "Description";
+        card.appendChild(descriptionLabel);
+
+        const descriptionInput = document.createElement("textarea");
+        descriptionInput.rows = 3;
+        descriptionInput.placeholder = "Write information about this document...";
+        descriptionInput.value = entry.description;
+        descriptionInput.addEventListener("input", () => {
+            entry.description = descriptionInput.value;
+        });
+        card.appendChild(descriptionInput);
+
+        const removeButton = document.createElement("button");
+        removeButton.textContent = "Remove This File";
+        removeButton.className = "danger";
+        removeButton.addEventListener("click", () => {
+            selectedFiles.splice(index, 1);
+            renderSelectedFiles();
+        });
+
+        card.appendChild(removeButton);
+        container.appendChild(card);
+    });
+}
+
+
+// UPLOAD ALL FILES
+
+async function uploadAllDocuments() {
+    if (!currentUser) return;
+
+    const message = document.getElementById("uploadMessage");
+    const uploadButton = document.getElementById("uploadBtn");
+
+    if (selectedFiles.length === 0) {
+        message.textContent = "Please select at least one file.";
+        return;
+    }
+
+    for (const entry of selectedFiles) {
+        if (!entry.name.trim() || !entry.receivedDate) {
+            message.textContent =
+                "Please enter a name and date for every document.";
+            return;
+        }
+
+        if (entry.file.size > 50 * 1024 * 1024) {
+            message.textContent =
+                entry.file.name + " is larger than 50 MB.";
+            return;
+        }
+    }
+
+    uploadButton.disabled = true;
+
+    const successfulIndexes = [];
+    let errors = [];
+
+    try {
+        for (let i = 0; i < selectedFiles.length; i++) {
+            const entry = selectedFiles[i];
+
+            message.textContent =
+                "Uploading " + (i + 1) + " of " + selectedFiles.length +
+                ": " + entry.file.name;
+
+            const safeName = entry.file.name.replace(
+                /[^a-zA-Z0-9._-]/g, "_"
+            );
+
+            const path =
+                currentUser.id + "/" + Date.now() + "_" + i + "_" + safeName;
+
+            // First upload the actual file to private Storage.
+            const { error: storageError } = await db.storage
+                .from("user-documents")
+                .upload(path, entry.file);
+
+            if (storageError) {
+                errors.push(entry.file.name + ": " + storageError.message);
+                continue;
+            }
+
+            // Then save its information in the documents table.
+            const { error: databaseError } = await db
+                .from("documents")
+                .insert({
+                    user_id: currentUser.id,
+                    file_path: path,
+                    original_file_name: entry.file.name,
+                    document_name: entry.name.trim(),
+                    category: entry.category,
+                    received_date: entry.receivedDate,
+                    description: entry.description.trim()
+                });
+
+            if (databaseError) {
+                // Remove uploaded file if its information could not be saved.
+                await db.storage.from("user-documents").remove([path]);
+
+                errors.push(
+                    entry.file.name + ": " + databaseError.message
+                );
+                continue;
+            }
+
+            successfulIndexes.push(i);
+        }
+
+        selectedFiles = selectedFiles.filter(
+            (entry, index) => !successfulIndexes.includes(index)
+        );
+
+        renderSelectedFiles();
+
+        if (errors.length > 0) {
+            message.textContent =
+                "Some files were not uploaded: " + errors.join(" | ");
+            message.className = "error";
+        } else {
+            message.textContent =
+                "All documents uploaded successfully!";
+            message.className = "success";
+        }
+
+        await loadDocuments();
+
+    } catch (err) {
+        message.textContent = "Upload error: " + err.message;
+        message.className = "error";
+    } finally {
+        uploadButton.disabled = false;
+    }
+}
+
+
+// LOAD DOCUMENTS FROM DATABASE
+
+async function loadDocuments() {
+    if (!currentUser) return;
+
+    fileList.textContent = "Loading documents...";
+
+    const { data, error } = await db
+        .from("documents")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        fileList.textContent = "Error loading documents: " + error.message;
+        return;
+    }
+
+    const search = document.getElementById("searchInput")
+        .value.toLowerCase().trim();
+
+    const category = document.getElementById("categoryFilter").value;
+
+    const filtered = (data || []).filter(doc => {
+        const matchesSearch =
+            doc.document_name.toLowerCase().includes(search) ||
+            (doc.description || "").toLowerCase().includes(search) ||
+            doc.original_file_name.toLowerCase().includes(search);
+
+        const matchesCategory =
+            !category || doc.category === category;
+
+        return matchesSearch && matchesCategory;
+    });
+
+    fileList.replaceChildren();
+
+    if (filtered.length === 0) {
+        fileList.textContent = "No matching documents found.";
+        return;
+    }
+
+    filtered.forEach(doc => {
+        const card = document.createElement("div");
+        card.className = "file-entry";
+
+        const title = document.createElement("div");
+        title.className = "document-title";
+        title.textContent = doc.document_name;
+        card.appendChild(title);
+
+        const categoryText = document.createElement("p");
+        categoryText.textContent = "Category: " + doc.category;
+        card.appendChild(categoryText);
+
+        const dateText = document.createElement("p");
+        dateText.textContent = "Date received: " + doc.received_date;
+        card.appendChild(dateText);
+
+        const originalName = document.createElement("p");
+        originalName.textContent = "Original file: " + doc.original_file_name;
+        card.appendChild(originalName);
+
+        const description = document.createElement("p");
+        description.textContent =
+            "Description: " + (doc.description || "No description");
+        card.appendChild(description);
+
+        const actions = document.createElement("div");
+        actions.className = "file-actions";
+
+        const previewButton = document.createElement("button");
+        previewButton.textContent = "Preview / Print";
+        previewButton.addEventListener("click", () => previewFile(doc.file_path));
+        actions.appendChild(previewButton);
+
+        const downloadButton = document.createElement("button");
+        downloadButton.textContent = "Download";
+        downloadButton.addEventListener("click", () => downloadFile(doc.file_path));
+        actions.appendChild(downloadButton);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Delete";
+        deleteButton.className = "danger";
+        deleteButton.addEventListener("click", () => deleteDocument(doc));
+        actions.appendChild(deleteButton);
+
+        card.appendChild(actions);
+        fileList.appendChild(card);
+    });
+}
+
+
+// PREVIEW
+
+async function previewFile(path) {
+    const { data, error } = await db.storage
+        .from("user-documents")
+        .createSignedUrl(path, 300);
+
+    if (error) {
+        alert("Preview error: " + error.message);
+        return;
+    }
+
+    window.open(data.signedUrl, "_blank");
+}
+
+
+// DOWNLOAD
+
+async function downloadFile(path) {
+    const { data, error } = await db.storage
+        .from("user-documents")
+        .download(path);
+
+    if (error) {
+        alert("Download error: " + error.message);
+        return;
+    }
+
+    const url = URL.createObjectURL(data);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = path.split("/").pop();
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+
+// DELETE DOCUMENT
+
+async function deleteDocument(doc) {
+    const confirmed = confirm(
+        "Are you sure you want to delete " + doc.document_name + "?"
+    );
+
+    if (!confirmed) return;
+
+    const { error: storageError } = await db.storage
+        .from("user-documents")
+        .remove([doc.file_path]);
+
+    if (storageError) {
+        alert("File delete error: " + storageError.message);
+        return;
+    }
+
+    const { error: databaseError } = await db
+        .from("documents")
+        .delete()
+        .eq("id", doc.id)
+        .eq("user_id", currentUser.id);
+
+    if (databaseError) {
+        alert("Record delete error: " + databaseError.message);
+        return;
+    }
+
+    alert("Document deleted successfully.");
+    await loadDocuments();
+}
+
+
+// BUTTONS
+
+document.getElementById("uploadBtn")
+    .addEventListener("click", uploadAllDocuments);
+
+document.getElementById("refreshBtn")
+    .addEventListener("click", loadDocuments);
+
+document.getElementById("searchInput")
+    .addEventListener("input", loadDocuments);
+
+document.getElementById("categoryFilter")
+    .addEventListener("change", loadDocuments);
+
+document.getElementById("logoutBtn")
+    .addEventListener("click", async () => {
+        await db.auth.signOut();
+        window.location.href = "login.html";
+    });
+
+startDashboard();
 </script>
 
 </body>
