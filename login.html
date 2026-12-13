@@ -7,7 +7,9 @@
     <title>Login | SANO FILEHUB</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+
 <header>
     <div class="logo">SANO FILEHUB</div>
     <nav>
@@ -23,9 +25,11 @@
 
 <section class="features">
     <div class="card" style="max-width:420px;margin:auto;">
+
         <h2>Login</h2>
 
         <form id="loginForm">
+
             <label>Email Address</label>
             <input
                 type="email"
@@ -49,6 +53,7 @@
             <button type="submit" class="btn" id="loginBtn">
                 Login
             </button>
+
         </form>
 
         <p id="message"></p>
@@ -57,6 +62,7 @@
             Don't have an account?
             <a href="register.html">Register here</a>
         </p>
+
     </div>
 </section>
 
@@ -65,6 +71,7 @@
 </footer>
 
 <script type="module">
+
 import { createClient } from
 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
@@ -83,7 +90,8 @@ const form = document.getElementById('loginForm');
 const message = document.getElementById('message');
 const loginBtn = document.getElementById('loginBtn');
 
-form.addEventListener('submit', async (event) => {
+form.addEventListener('submit', async function(event) {
+
     event.preventDefault();
 
     const email = document.getElementById('email').value.trim();
@@ -93,6 +101,7 @@ form.addEventListener('submit', async (event) => {
     loginBtn.disabled = true;
 
     try {
+
         const { data, error } =
             await supabase.auth.signInWithPassword({
                 email: email,
@@ -113,6 +122,7 @@ form.addEventListener('submit', async (event) => {
                 .single();
 
         if (profileError || !profile) {
+
             await supabase.auth.signOut();
 
             message.textContent =
@@ -123,6 +133,7 @@ form.addEventListener('submit', async (event) => {
         }
 
         if (profile.status !== 'approved') {
+
             await supabase.auth.signOut();
 
             message.textContent =
@@ -131,22 +142,33 @@ form.addEventListener('submit', async (event) => {
             return;
         }
 
-        message.textContent = 'Login successful!';
-
         if (profile.role === 'admin') {
-            window.location.href = 'admin.html';
+
+            message.textContent = 'Welcome Admin!';
+
+            window.location.replace('admin.html');
+
         } else {
-            window.location.href = 'dashboard.html';
+
+            message.textContent = 'Welcome to SANO FILEHUB!';
+
+            window.location.replace('dashboard.html');
+
         }
 
     } catch (err) {
+
         message.textContent =
             'Unexpected error: ' + err.message;
 
     } finally {
+
         loginBtn.disabled = false;
+
     }
+
 });
+
 </script>
 
 </body>
