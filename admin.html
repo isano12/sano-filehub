@@ -1,0 +1,160 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | SANO FILEHUB</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="logo">SANO FILEHUB ADMIN</div>
+    <nav>
+        <a href="index.html">Home</a>
+        <button id="logoutBtn">Logout</button>
+    </nav>
+</header>
+
+<section class="hero">
+    <h1>Admin Dashboard</h1>
+    <p>Manage user registration requests.</p>
+</section>
+
+<section class="features">
+    <div class="card">
+        <h2>Pending Users</h2>
+        <div id="message">Loading...</div>
+        <div id="pendingUsers"></div>
+    </div>
+</section>
+
+<footer>
+    <p>© 2026 SANO FILEHUB | Developed by Sano</p>
+</footer>
+
+<script type="module">
+import { createClient } from
+'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL =
+'https://mlqbybxyytkbgzlngoxr.supabase.co';
+
+const SUPABASE_KEY = 'SHYIRAMO_PUBLISHABLE_KEY_WAWE_WABITSE';
+
+const supabase = createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+const message = document.getElementById('message');
+const pendingUsers = document.getElementById('pendingUsers');
+
+async function loadDashboard() {
+    const { data: authData, error: authError } =
+        await supabase.auth.getUser();
+
+    if (authError || !authData.user) {
+        window.location.href = 'login.html';
+        return;
+    }
+
+    const { data: profile, error: profileError } =
+        await supabase
+            .from('profiles')
+            .select('role,status')
+            .eq('id', authData.user.id)
+            .single();
+
+    if (profileError || profile.role !== 'admin' ||
+        profile.status !== 'approved') {
+        message.textContent = 'Access denied.';
+        await supabase.auth.signOut();
+        window.location.href = 'login.html';
+        return;
+    }
+
+    await loadPendingUsers();
+}
+
+async function loadPendingUsers() {
+    const { data, error } = await supabase
+        .from('profiles')
+        .select('id,full_name,status')
+        .eq('status', 'pending')
+        .eq('role', 'user');
+
+    if (error) {
+        message.textContent = error.message;
+        return;
+    }
+
+    pendingUsers.innerHTML = '';
+
+    if (!data || data.length === 0) {
+        message.textContent = 'No pending users.';
+        return;
+    }
+
+    message.textContent = 'Registration requests: ' + data.length;
+
+    data.forEach(user => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const name = document.createElement('h3');
+        name.textContent = user.full_name || 'Unnamed user';
+
+        const approve = document.createElement('button');
+        approve.textContent = 'Approve';
+        approve.className = 'btn';
+
+        approve.addEventListener('click', () =>
+            updateStatus(user.id, 'approved')
+        );
+
+        const reject = document.createElement('button');
+        reject.textContent = 'Reject';
+        reject.className = 'btn';
+
+        reject.addEventListener('click', () =>
+            updateStatus(user.id, 'rejected')
+        );
+
+        card.append(name, approve, reject);
+        pendingUsers.appendChild(card);
+    });
+}
+
+async function updateStatus(userId, status) {
+    message.textContent = 'Updating...';
+
+    const { error } = await supabase.rpc(
+        'admin_set_user_status',
+        {
+            target_user_id: userId,
+            new_status: status
+        }
+    );
+
+    if (error) {
+        message.textContent = error.message;
+        return;
+    }
+
+    message.textContent = 'User status updated.';
+    await loadPendingUsers();
+}
+
+document.getElementById('logoutBtn')
+    .addEventListener('click', async () => {
+        await supabase.auth.signOut();
+        window.location.href = 'login.html';
+    });
+
+loadDashboard();
+</script>
+
+</body>
+</html>
