@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,15 +8,25 @@
     <link rel="stylesheet" href="style.css">
 
     <style>
-        .user-card {
+        .admin-section {
             background: white;
+            padding: 22px;
+            margin: 20px auto;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            max-width: 1000px;
+        }
+
+        .user-card, .document-card {
+            background: #f8f9fa;
             padding: 18px;
             margin: 15px 0;
             border-radius: 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border: 1px solid #ddd;
+            overflow-wrap: anywhere;
         }
 
-        .user-card h3 {
+        .user-card h3, .document-card h3 {
             margin-bottom: 8px;
         }
 
@@ -29,15 +39,54 @@
         .approved { color: green; }
         .rejected { color: red; }
 
-        .user-card button {
+        .stats {
+            font-size: 16px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .admin-section input,
+        .admin-section select,
+        .admin-section textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 15px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        .admin-section textarea {
+            min-height: 90px;
+        }
+
+        .admin-section button {
             margin: 5px;
             cursor: pointer;
         }
 
-        .stats {
-            font-size: 18px;
+        .document-actions {
+            margin-top: 12px;
+        }
+
+        .published {
+            color: green;
             font-weight: bold;
-            margin: 15px 0;
+        }
+
+        .unpublished {
+            color: #b36b00;
+            font-weight: bold;
+        }
+
+        .small-note {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .file-link {
+            display: inline-block;
+            margin-top: 8px;
         }
     </style>
 </head>
@@ -54,32 +103,124 @@
 
 <section class="hero">
     <h1>Admin Dashboard</h1>
-    <p>Manage all registered users.</p>
+    <p>Manage users and public documents.</p>
 </section>
 
-<section class="features">
-    <div class="card">
+<!-- MANAGE USERS -->
+<section class="admin-section">
 
-        <h2>All Registered Users</h2>
+    <h2>Manage Registered Users</h2>
 
-        <div class="stats" id="stats">
-            Loading users...
-        </div>
+    <div class="stats" id="stats">
+        Loading users...
+    </div>
 
-        <p id="message">Checking admin account...</p>
+    <p id="message">Checking admin account...</p>
 
-        <div id="allUsers"></div>
+    <div id="allUsers"></div>
 
-        <button id="refreshBtn" class="btn">
-            Refresh Users
+    <button id="refreshBtn" class="btn">
+        Refresh Users
+    </button>
+
+</section>
+
+
+<!-- ADD PUBLIC DOCUMENTS -->
+<section class="admin-section">
+
+    <h2>Manage Public Documents</h2>
+
+    <p>
+        Add documents, books and pictures that you want
+        visitors to access from the Home Page.
+    </p>
+
+    <form id="documentForm">
+
+        <label for="documentTitle">Document Title</label>
+        <input
+            type="text"
+            id="documentTitle"
+            placeholder="Example: Professional CV Template"
+            required
+        >
+
+        <label for="documentCategory">Category</label>
+        <select id="documentCategory" required>
+            <option value="">Select Category</option>
+            <option value="CV Templates">CV Templates</option>
+            <option value="Application Letters">Application Letters</option>
+            <option value="Official Forms">Official Forms</option>
+            <option value="Business Documents">Business Documents</option>
+            <option value="Education Documents">Education Documents</option>
+            <option value="Books">Books</option>
+            <option value="Pictures">Pictures</option>
+            <option value="Other">Other</option>
+        </select>
+
+        <label for="documentDescription">Description</label>
+        <textarea
+            id="documentDescription"
+            placeholder="Explain what this document is about..."
+        ></textarea>
+
+        <label for="documentInstructions">Instructions</label>
+        <textarea
+            id="documentInstructions"
+            placeholder="Explain how visitors should use or fill in this document..."
+        ></textarea>
+
+        <label for="documentFile">Choose File</label>
+        <input
+            type="file"
+            id="documentFile"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.webp"
+            required
+        >
+
+        <p class="small-note">
+            Maximum file size: 50 MB.
+            Books should preferably be uploaded as PDF.
+            Only upload files you have permission to share.
+        </p>
+
+        <button type="submit" class="btn" id="uploadBtn">
+            Upload Document
         </button>
 
-    </div>
+    </form>
+
+    <p id="documentMessage"></p>
+
 </section>
+
+
+<!-- PUBLIC DOCUMENT LIST -->
+<section class="admin-section">
+
+    <h2>All Public Documents</h2>
+
+    <p class="small-note">
+        Documents are unpublished by default.
+        Publish them when they are ready for visitors.
+    </p>
+
+    <button id="refreshDocumentsBtn" class="btn">
+        Refresh Documents
+    </button>
+
+    <div id="documentsList">
+        Loading documents...
+    </div>
+
+</section>
+
 
 <footer>
     <p>© 2026 SANO FILEHUB | Developed by Sano</p>
 </footer>
+
 
 <script type="module">
 
@@ -101,6 +242,17 @@ const message = document.getElementById('message');
 const allUsers = document.getElementById('allUsers');
 const stats = document.getElementById('stats');
 
+const documentMessage =
+    document.getElementById('documentMessage');
+
+const documentsList =
+    document.getElementById('documentsList');
+
+let adminUserId = null;
+
+
+// CHECK ADMIN ACCOUNT
+
 async function loadDashboard() {
 
     message.textContent = 'Checking admin account...';
@@ -120,18 +272,29 @@ async function loadDashboard() {
             .eq('id', authData.user.id)
             .single();
 
-    if (profileError || !profile ||
+    if (
+        profileError ||
+        !profile ||
         profile.role !== 'admin' ||
-        profile.status !== 'approved') {
+        profile.status !== 'approved'
+    ) {
 
         message.textContent = 'Access denied.';
+
         await supabase.auth.signOut();
+
         window.location.href = 'login.html';
         return;
     }
 
+    adminUserId = authData.user.id;
+
     await loadAllUsers();
+    await loadPublicDocuments();
 }
+
+
+// MANAGE USERS
 
 async function loadAllUsers() {
 
@@ -145,11 +308,13 @@ async function loadAllUsers() {
         .order('created_at', { ascending: false });
 
     if (error) {
-        message.textContent = 'Error loading users: ' + error.message;
+        message.textContent =
+            'Error loading users: ' + error.message;
         return;
     }
 
     if (!data || data.length === 0) {
+
         stats.textContent = 'Total users: 0';
         message.textContent = 'No registered users found.';
         return;
@@ -173,7 +338,8 @@ async function loadAllUsers() {
         ' | Approved: ' + approvedCount +
         ' | Rejected: ' + rejectedCount;
 
-    message.textContent = 'Registered users: ' + data.length;
+    message.textContent =
+        'Registered users: ' + data.length;
 
     data.forEach(user => {
 
@@ -181,14 +347,17 @@ async function loadAllUsers() {
         card.className = 'user-card';
 
         const name = document.createElement('h3');
-        name.textContent = user.full_name || 'Unnamed user';
+        name.textContent =
+            user.full_name || 'Unnamed user';
 
         const status = document.createElement('p');
         status.className = 'status ' + user.status;
-        status.textContent = 'Status: ' + user.status.toUpperCase();
+        status.textContent =
+            'Status: ' + user.status.toUpperCase();
 
         const date = document.createElement('p');
-        date.textContent = 'Registered: ' +
+        date.textContent =
+            'Registered: ' +
             new Date(user.created_at).toLocaleString();
 
         card.append(name, status, date);
@@ -224,6 +393,7 @@ async function loadAllUsers() {
     });
 }
 
+
 async function updateStatus(userId, newStatus) {
 
     message.textContent = 'Updating user status...';
@@ -237,25 +407,342 @@ async function updateStatus(userId, newStatus) {
     );
 
     if (error) {
-        message.textContent = 'Update failed: ' + error.message;
+        message.textContent =
+            'Update failed: ' + error.message;
         return;
     }
 
-    message.textContent = 'User status updated successfully!';
+    message.textContent =
+        'User status updated successfully!';
 
     await loadAllUsers();
 }
 
+
+// UPLOAD PUBLIC DOCUMENT
+
+document.getElementById('documentForm')
+.addEventListener('submit', async (event) => {
+
+    event.preventDefault();
+
+    if (!adminUserId) {
+        documentMessage.textContent =
+            'Admin account not verified.';
+        return;
+    }
+
+    const title =
+        document.getElementById('documentTitle').value.trim();
+
+    const category =
+        document.getElementById('documentCategory').value;
+
+    const description =
+        document.getElementById('documentDescription').value.trim();
+
+    const instructions =
+        document.getElementById('documentInstructions').value.trim();
+
+    const file =
+        document.getElementById('documentFile').files[0];
+
+    if (!file) {
+        documentMessage.textContent =
+            'Please choose a file.';
+        return;
+    }
+
+    if (file.size > 50 * 1024 * 1024) {
+        documentMessage.textContent =
+            'File is too large. Maximum size is 50 MB.';
+        return;
+    }
+
+    const uploadBtn =
+        document.getElementById('uploadBtn');
+
+    uploadBtn.disabled = true;
+    documentMessage.textContent =
+        'Uploading file. Please wait...';
+
+    const fileExtension =
+        file.name.includes('.')
+        ? file.name.split('.').pop().toLowerCase()
+        : 'file';
+
+    const filePath =
+        adminUserId + '/' +
+        crypto.randomUUID() + '.' +
+        fileExtension;
+
+    try {
+
+        const { error: uploadError } =
+            await supabase.storage
+                .from('public-documents')
+                .upload(filePath, file, {
+                    upsert: false,
+                    contentType: file.type || undefined
+                });
+
+        if (uploadError) {
+            throw uploadError;
+        }
+
+        const { error: insertError } =
+            await supabase
+                .from('public_documents')
+                .insert({
+                    title: title,
+                    category: category,
+                    description: description,
+                    instructions: instructions,
+                    file_path: filePath,
+                    original_file_name: file.name,
+                    mime_type: file.type || null,
+                    is_published: false
+                });
+
+        if (insertError) {
+
+            await supabase.storage
+                .from('public-documents')
+                .remove([filePath]);
+
+            throw insertError;
+        }
+
+        documentMessage.textContent =
+            'Upload successful! The document is currently UNPUBLISHED.';
+
+        document.getElementById('documentForm').reset();
+
+        await loadPublicDocuments();
+
+    } catch (error) {
+
+        documentMessage.textContent =
+            'Upload failed: ' + error.message;
+
+    } finally {
+
+        uploadBtn.disabled = false;
+
+    }
+
+});
+
+
+// LOAD PUBLIC DOCUMENTS
+
+async function loadPublicDocuments() {
+
+    documentsList.textContent =
+        'Loading documents...';
+
+    const { data, error } = await supabase
+        .from('public_documents')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+    if (error) {
+
+        documentsList.textContent =
+            'Error loading documents: ' + error.message;
+
+        return;
+    }
+
+    documentsList.innerHTML = '';
+
+    if (!data || data.length === 0) {
+
+        documentsList.textContent =
+            'No public documents have been uploaded yet.';
+
+        return;
+    }
+
+    data.forEach(doc => {
+
+        const card = document.createElement('div');
+        card.className = 'document-card';
+
+        const title = document.createElement('h3');
+        title.textContent = doc.title;
+
+        const category = document.createElement('p');
+        category.textContent =
+            'Category: ' + doc.category;
+
+        const description = document.createElement('p');
+        description.textContent =
+            'Description: ' + (doc.description || 'None');
+
+        const instructions = document.createElement('p');
+        instructions.textContent =
+            'Instructions: ' + (doc.instructions || 'None');
+
+        const status = document.createElement('p');
+        status.className =
+            doc.is_published ? 'published' : 'unpublished';
+
+        status.textContent =
+            doc.is_published ? 'PUBLISHED' : 'UNPUBLISHED';
+
+        const fileName = document.createElement('p');
+        fileName.textContent =
+            'File: ' + doc.original_file_name;
+
+        const publicUrl = supabase.storage
+            .from('public-documents')
+            .getPublicUrl(doc.file_path).data.publicUrl;
+
+        const fileLink = document.createElement('a');
+        fileLink.href = publicUrl;
+        fileLink.target = '_blank';
+        fileLink.rel = 'noopener noreferrer';
+        fileLink.textContent = 'View / Download File';
+        fileLink.className = 'file-link';
+
+        card.append(
+            title,
+            category,
+            description,
+            instructions,
+            status,
+            fileName,
+            fileLink
+        );
+
+        const actions = document.createElement('div');
+        actions.className = 'document-actions';
+
+        const publishBtn = document.createElement('button');
+        publishBtn.className = 'btn';
+
+        publishBtn.textContent =
+            doc.is_published ? 'Unpublish' : 'Publish';
+
+        publishBtn.addEventListener('click', () =>
+            changePublishStatus(doc.id, !doc.is_published)
+        );
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'btn';
+        deleteBtn.textContent = 'Delete';
+
+        deleteBtn.addEventListener('click', () =>
+            deleteDocument(doc.id, doc.file_path, doc.title)
+        );
+
+        actions.append(publishBtn, deleteBtn);
+        card.appendChild(actions);
+
+        documentsList.appendChild(card);
+
+    });
+
+}
+
+
+// PUBLISH / UNPUBLISH
+
+async function changePublishStatus(documentId, newStatus) {
+
+    documentMessage.textContent =
+        'Updating document status...';
+
+    const { error } = await supabase
+        .from('public_documents')
+        .update({ is_published: newStatus })
+        .eq('id', documentId);
+
+    if (error) {
+
+        documentMessage.textContent =
+            'Update failed: ' + error.message;
+
+        return;
+    }
+
+    documentMessage.textContent =
+        newStatus
+        ? 'Document published successfully!'
+        : 'Document unpublished successfully!';
+
+    await loadPublicDocuments();
+
+}
+
+
+// DELETE DOCUMENT
+
+async function deleteDocument(documentId, filePath, title) {
+
+    const confirmed = confirm(
+        'Are you sure you want to delete "' +
+        title + '"? This action cannot be undone.'
+    );
+
+    if (!confirmed) return;
+
+    documentMessage.textContent =
+        'Deleting document...';
+
+    const { error: storageError } = await supabase.storage
+        .from('public-documents')
+        .remove([filePath]);
+
+    if (storageError) {
+
+        documentMessage.textContent =
+            'File deletion failed: ' + storageError.message;
+
+        return;
+    }
+
+    const { error: databaseError } = await supabase
+        .from('public_documents')
+        .delete()
+        .eq('id', documentId);
+
+    if (databaseError) {
+
+        documentMessage.textContent =
+            'Database deletion failed: ' + databaseError.message;
+
+        return;
+    }
+
+    documentMessage.textContent =
+        'Document deleted successfully!';
+
+    await loadPublicDocuments();
+
+}
+
+
+// BUTTONS
+
 document.getElementById('refreshBtn')
-    .addEventListener('click', loadAllUsers);
+.addEventListener('click', loadAllUsers);
+
+document.getElementById('refreshDocumentsBtn')
+.addEventListener('click', loadPublicDocuments);
 
 document.getElementById('logoutBtn')
-    .addEventListener('click', async () => {
+.addEventListener('click', async () => {
 
-        await supabase.auth.signOut();
+    await supabase.auth.signOut();
 
-        window.location.href = 'login.html';
-    });
+    window.location.href = 'login.html';
+
+});
+
+
+// START
 
 loadDashboard();
 
@@ -263,3 +750,4 @@ loadDashboard();
 
 </body>
 </html>
+```
