@@ -2,414 +2,449 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Read books and documents online at SANO FILEHUB.">
+  <title>Read Online | SANO FILEHUB</title>
 
-<title>Read Document | SANO FILEHUB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-<style>
-:root {
-    --navy: #10264b;
-    --blue: #2563eb;
-    --background: #f5f7fb;
-    --text: #26364f;
-    --muted: #718096;
-    --border: #e5eaf2;
-}
-
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
-
-body {
-    font-family: Arial, Helvetica, sans-serif;
-    background: var(--background);
-    color: var(--text);
-    line-height: 1.6;
-}
-
-header {
-    background: white;
-    border-bottom: 1px solid var(--border);
-    padding: 15px 22px;
-}
-
-.header-inner {
-    max-width: 1150px;
-    margin: auto;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 15px;
-}
-
-.logo {
-    color: var(--navy);
-    font-size: 20px;
-    font-weight: bold;
-    text-decoration: none;
-}
-
-.back-link {
-    color: var(--blue);
-    text-decoration: none;
-    font-weight: bold;
-    font-size: 14px;
-}
-
-.container {
-    max-width: 1100px;
-    margin: 30px auto;
-    padding: 0 18px;
-}
-
-.document-card {
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 25px;
-    margin-bottom: 20px;
-}
-
-.category {
-    color: var(--blue);
-    font-size: 12px;
-    font-weight: bold;
-    text-transform: uppercase;
-    margin-bottom: 8px;
-}
-
-h1 {
-    color: var(--navy);
-    font-size: 27px;
-    overflow-wrap: anywhere;
-    margin-bottom: 12px;
-}
-
-.description {
-    color: var(--muted);
-    margin-bottom: 15px;
-    overflow-wrap: anywhere;
-}
-
-.instructions {
-    background: #eff6ff;
-    padding: 15px;
-    border-radius: 8px;
-    margin-top: 15px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.actions {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 20px;
-}
-
-.btn {
-    display: inline-block;
-    padding: 11px 18px;
-    border-radius: 7px;
-    text-decoration: none;
-    font-weight: bold;
-    font-size: 14px;
-}
-
-.primary {
-    background: var(--blue);
-    color: white;
-}
-
-.secondary {
-    background: #edf2f8;
-    color: var(--navy);
-}
-
-.viewer {
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-    margin-bottom: 30px;
-}
-
-.viewer-title {
-    padding: 15px 20px;
-    border-bottom: 1px solid var(--border);
-    color: var(--navy);
-    font-weight: bold;
-}
-
-#fileViewer {
-    width: 100%;
-    min-height: 750px;
-    border: none;
-    display: block;
-}
-
-#imageViewer {
-    display: none;
-    width: 100%;
-    height: auto;
-    max-height: 850px;
-    object-fit: contain;
-    padding: 15px;
-}
-
-.message {
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 35px 20px;
-    text-align: center;
-    color: var(--muted);
-    margin: 30px 0;
-}
-
-footer {
-    text-align: center;
-    padding: 25px;
-    color: var(--muted);
-    font-size: 13px;
-}
-
-@media(max-width: 600px) {
-    .container {
-        margin-top: 18px;
-        padding: 0 12px;
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #f2f5fa;
+      color: #26364a;
     }
 
-    .document-card {
-        padding: 18px;
+    header {
+      background: #10243b;
+      color: white;
+      padding: 15px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-size: 19px;
+      font-weight: 800;
+      color: white;
+      text-decoration: none;
+    }
+
+    .back-link {
+      color: white;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    main {
+      width: min(1100px, 95%);
+      margin: 28px auto;
+    }
+
+    .document-info {
+      background: white;
+      padding: 23px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      box-shadow: 0 5px 20px rgba(0,0,0,.05);
+    }
+
+    .category {
+      color: #2463eb;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      margin-bottom: 9px;
     }
 
     h1 {
-        font-size: 22px;
+      font-size: clamp(23px, 4vw, 32px);
+      color: #10243b;
+      margin-bottom: 10px;
+      overflow-wrap: anywhere;
     }
 
-    #fileViewer {
-        min-height: 600px;
+    .description {
+      font-size: 14px;
+      color: #718096;
+      line-height: 1.7;
     }
 
-    .btn {
-        flex: 1;
-        text-align: center;
+    .instructions {
+      margin-top: 12px;
+      padding: 13px;
+      background: #f4f7fc;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.7;
+      white-space: pre-wrap;
     }
-}
-</style>
+
+    .toolbar {
+      background: #10243b;
+      color: white;
+      padding: 12px 15px;
+      border-radius: 10px 10px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      border: 1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.1);
+      color: white;
+      padding: 9px 13px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .tool-btn:hover {
+      background: #2463eb;
+    }
+
+    .reader {
+      background: #dce3ed;
+      border-radius: 0 0 10px 10px;
+      padding: 15px;
+      min-height: 600px;
+      box-shadow: 0 5px 20px rgba(0,0,0,.05);
+    }
+
+    .pdf-frame {
+      width: 100%;
+      height: 82vh;
+      min-height: 600px;
+      border: none;
+      border-radius: 5px;
+      background: white;
+      display: block;
+    }
+
+    .reader-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: #dce3ed;
+      padding: 10px;
+      overflow: auto;
+    }
+
+    .reader-fullscreen .pdf-frame {
+      height: calc(100vh - 75px);
+    }
+
+    .image-preview {
+      max-width: 100%;
+      max-height: 80vh;
+      display: block;
+      margin: auto;
+      object-fit: contain;
+      background: white;
+    }
+
+    .message {
+      text-align: center;
+      padding: 50px 20px;
+      background: white;
+      border-radius: 12px;
+      color: #718096;
+      line-height: 1.7;
+    }
+
+    .message strong {
+      display: block;
+      color: #10243b;
+      margin-bottom: 8px;
+      font-size: 18px;
+    }
+
+    .error { color: #b42318; }
+
+    .download-area {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .download-area p {
+      font-size: 13px;
+      color: #718096;
+    }
+
+    .download-btn {
+      display: inline-block;
+      background: #2463eb;
+      color: white;
+      padding: 11px 18px;
+      border-radius: 7px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .download-btn:hover { background: #1747b5; }
+
+    footer {
+      text-align: center;
+      color: #718096;
+      padding: 28px 15px;
+      font-size: 12px;
+    }
+
+    @media(max-width: 600px) {
+      header { padding: 14px 4%; }
+      main { margin: 16px auto; }
+      .document-info { padding: 17px; }
+      .reader { padding: 5px; min-height: 500px; }
+      .pdf-frame { height: 75vh; min-height: 500px; }
+      .toolbar { align-items: flex-start; }
+      .tool-btn { padding: 8px 10px; }
+    }
+  </style>
 </head>
 
 <body>
 
-<header>
-    <div class="header-inner">
-        <a href="index.html" class="logo">📚 SANO FILEHUB</a>
-        <a href="index.html#library" class="back-link">← Back to Library</a>
+  <header>
+    <a class="brand" href="index.html">📚 SANO FILEHUB</a>
+    <a class="back-link" href="index.html#library">← Back to Library</a>
+  </header>
+
+  <main>
+    <div id="documentInfo" class="document-info" hidden>
+      <div id="category" class="category"></div>
+      <h1 id="title">Loading document...</h1>
+      <p id="description" class="description"></p>
+      <div id="instructions" class="instructions" hidden></div>
     </div>
-</header>
 
-<main class="container">
-
-    <div id="statusMessage" class="message">
-        Loading document...
+    <div id="loading" class="message">
+      <strong>Opening your book...</strong>
+      Please wait while we load the document.
     </div>
 
-    <section id="documentDetails" class="document-card" hidden>
-        <div class="category" id="docCategory"></div>
+    <div id="errorMessage" class="message error" hidden></div>
 
-        <h1 id="docTitle"></h1>
+    <section id="readerSection" hidden>
+      <div class="toolbar">
+        <div class="toolbar-title">📖 Document Reader</div>
 
-        <p class="description" id="docDescription"></p>
-
-        <div id="docInstructions" class="instructions" hidden></div>
-
-        <div class="actions">
-            <a id="downloadButton" class="btn primary" href="#" download>
-                Download
-            </a>
-
-            <a id="openButton" class="btn secondary"
-               href="#" target="_blank" rel="noopener noreferrer">
-                Open File
-            </a>
+        <div class="toolbar-actions">
+          <button class="tool-btn" id="zoomOut">− Zoom</button>
+          <button class="tool-btn" id="zoomIn">+ Zoom</button>
+          <button class="tool-btn" id="fullscreenBtn">⛶ Full Screen</button>
+          <a class="tool-btn" id="openFile" target="_blank" rel="noopener">Open PDF ↗</a>
         </div>
-    </section>
+      </div>
 
-    <section id="viewerSection" class="viewer" hidden>
-        <div class="viewer-title">Document Preview</div>
-
+      <div class="reader" id="reader">
         <iframe
-            id="fileViewer"
-            title="PDF document viewer"
-            hidden>
+          id="pdfFrame"
+          class="pdf-frame"
+          title="Read PDF online"
+          loading="lazy">
         </iframe>
 
-        <img id="imageViewer" alt="Document picture">
-
-        <div id="unsupportedMessage" class="message" hidden>
-            This file cannot be previewed in the browser.
-            Please use the Download or Open File button above.
-        </div>
+        <img
+          id="imagePreview"
+          class="image-preview"
+          alt="Document preview"
+          hidden>
+      </div>
     </section>
 
-</main>
+    <div id="downloadArea" class="download-area" hidden>
+      <div>
+        <strong>Keep this document</strong>
+        <p>You can download a copy to read offline.</p>
+      </div>
+      <a id="downloadBtn" class="download-btn">⬇ Download Document</a>
+    </div>
+  </main>
 
-<footer>
-    © 2026 SANO FILEHUB. Developed by Sano.
-</footer>
+  <footer>
+    © <span id="year"></span> SANO FILEHUB. Developed by Sano.
+  </footer>
 
-<script>
-const SUPABASE_URL =
-    'https://mlqbybxyytkbgzlngoxr.supabase.co';
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-const SUPABASE_KEY =
-    'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
+  <script>
+    const SUPABASE_URL = 'https://mlqbybxyytkbgzlngoxr.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
 
-const db = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
+    const db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    );
 
-const statusMessage =
-    document.getElementById('statusMessage');
-
-function showError(message) {
-    statusMessage.hidden = false;
-    statusMessage.textContent = message;
-}
-
-function getExtension(filename) {
-    return (filename || '').split('.').pop().toLowerCase();
-}
-
-async function loadDocument() {
     const params = new URLSearchParams(window.location.search);
     const documentId = params.get('id');
 
-    if (!documentId) {
-        showError('Document ID is missing. Please return to the Library.');
-        return;
+    const loading = document.getElementById('loading');
+    const errorMessage = document.getElementById('errorMessage');
+    const documentInfo = document.getElementById('documentInfo');
+    const readerSection = document.getElementById('readerSection');
+    const reader = document.getElementById('reader');
+    const pdfFrame = document.getElementById('pdfFrame');
+    const imagePreview = document.getElementById('imagePreview');
+
+    let currentZoom = 100;
+
+    document.getElementById('year').textContent =
+      new Date().getFullYear();
+
+    function showError(message) {
+      loading.hidden = true;
+      errorMessage.hidden = false;
+      errorMessage.innerHTML = '';
+
+      const strong = document.createElement('strong');
+      strong.textContent = 'Unable to open document';
+
+      const paragraph = document.createElement('p');
+      paragraph.textContent = message;
+
+      errorMessage.append(strong, paragraph);
     }
 
-    try {
+    function getExtension(fileName) {
+      return String(fileName || '').split('.').pop().toLowerCase();
+    }
+
+    function setPDFZoom() {
+      const separator = pdfFrame.src.includes('#') ? '&' : '#';
+      const baseURL = pdfFrame.src.split('#')[0];
+
+      pdfFrame.src = baseURL + '#zoom=' + currentZoom;
+    }
+
+    async function loadDocument() {
+      if (!documentId) {
+        showError('No document ID was provided. Please return to the library and select a document.');
+        return;
+      }
+
+      try {
         const { data, error } = await db
-            .from('public_documents')
-            .select(`
-                id,
-                title,
-                category,
-                description,
-                instructions,
-                file_path,
-                original_file_name,
-                mime_type
-            `)
-            .eq('id', documentId)
-            .eq('is_published', true)
-            .maybeSingle();
+          .from('public_documents')
+          .select('id,title,category,description,instructions,file_path,original_file_name,mime_type')
+          .eq('id', documentId)
+          .eq('is_published', true)
+          .single();
 
-        if (error) {
-            console.error('Supabase error:', error);
-            showError('Unable to load this document. Please try again.');
-            return;
-        }
+        if (error) throw error;
+        if (!data) throw new Error('This document does not exist or is no longer published.');
 
-        if (!data) {
-            showError('Document not found or it is no longer published.');
-            return;
-        }
+        document.getElementById('title').textContent = data.title;
+        document.getElementById('category').textContent = data.category || 'Document';
+        document.getElementById('description').textContent =
+          data.description || 'No description available.';
 
-        if (!data.file_path) {
-            showError('The document file is missing.');
-            return;
+        if (data.instructions) {
+          const instructions = document.getElementById('instructions');
+          instructions.textContent = data.instructions;
+          instructions.hidden = false;
         }
 
         const { data: fileData } = db.storage
-            .from('public-documents')
-            .getPublicUrl(data.file_path);
+          .from('public-documents')
+          .getPublicUrl(data.file_path);
 
-        const fileUrl = fileData.publicUrl;
+        const fileURL = fileData.publicUrl;
+        const mimeType = (data.mime_type || '').toLowerCase();
+        const extension = getExtension(data.original_file_name || data.file_path);
 
-        if (!fileUrl) {
-            showError('Unable to get the document file URL.');
-            return;
-        }
-
-        document.getElementById('docTitle').textContent =
-            data.title || 'Untitled Document';
-
-        document.getElementById('docCategory').textContent =
-            data.category || 'Document';
-
-        document.getElementById('docDescription').textContent =
-            data.description || 'No description available.';
-
-        const instructions =
-            document.getElementById('docInstructions');
-
-        if (data.instructions) {
-            instructions.textContent = data.instructions;
-            instructions.hidden = false;
-        }
-
-        const downloadButton =
-            document.getElementById('downloadButton');
-
-        const openButton =
-            document.getElementById('openButton');
-
-        downloadButton.href = fileUrl;
-        downloadButton.setAttribute(
-            'download',
-            data.original_file_name || data.title || 'document'
+        document.getElementById('openFile').href = fileURL;
+        document.getElementById('downloadBtn').href = fileURL;
+        document.getElementById('downloadBtn').setAttribute(
+          'download',
+          data.original_file_name || 'document'
         );
 
-        openButton.href = fileUrl;
+        documentInfo.hidden = false;
+        document.getElementById('downloadArea').hidden = false;
 
-        document.getElementById('documentDetails').hidden = false;
-        document.getElementById('viewerSection').hidden = false;
-
-        statusMessage.hidden = true;
-
-        const mimeType = (data.mime_type || '').toLowerCase();
-        const extension = getExtension(data.original_file_name);
-
-        const isPDF =
-            mimeType.includes('pdf') || extension === 'pdf';
-
-        const isImage =
-            mimeType.startsWith('image/') ||
-            ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp']
-                .includes(extension);
-
-        if (isPDF) {
-            const frame = document.getElementById('fileViewer');
-            frame.src = fileUrl;
-            frame.hidden = false;
-
-        } else if (isImage) {
-            const image = document.getElementById('imageViewer');
-            image.src = fileUrl;
-            image.style.display = 'block';
-
+        if (mimeType === 'application/pdf' || extension === 'pdf') {
+          pdfFrame.src = fileURL + '#toolbar=1&navpanes=1&scrollbar=1&zoom=100';
+          pdfFrame.hidden = false;
+          imagePreview.hidden = true;
+        } else if (mimeType.startsWith('image/') ||
+                   ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension)) {
+          imagePreview.src = fileURL;
+          imagePreview.hidden = false;
+          pdfFrame.hidden = true;
         } else {
-            document.getElementById('unsupportedMessage').hidden = false;
+          readerSection.hidden = true;
+          showError('This file format cannot be displayed in the online reader. You can still download it using the button below.');
+          documentInfo.hidden = false;
+          document.getElementById('downloadArea').hidden = false;
+          return;
         }
 
-    } catch (error) {
-        console.error('Document loading error:', error);
-        showError('An unexpected error occurred while opening the document.');
-    }
-}
+        loading.hidden = true;
+        readerSection.hidden = false;
 
-loadDocument();
-</script>
+      } catch (error) {
+        console.error('Document loading error:', error);
+        showError(error.message || 'Please try again later.');
+      }
+    }
+
+    document.getElementById('zoomIn').addEventListener('click', () => {
+      currentZoom = Math.min(200, currentZoom + 20);
+      setPDFZoom();
+    });
+
+    document.getElementById('zoomOut').addEventListener('click', () => {
+      currentZoom = Math.max(50, currentZoom - 20);
+      setPDFZoom();
+    });
+
+    document.getElementById('fullscreenBtn').addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await reader.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (error) {
+        reader.classList.toggle('reader-fullscreen');
+      }
+    });
+
+    loadDocument();
+  </script>
 
 </body>
 </html>
