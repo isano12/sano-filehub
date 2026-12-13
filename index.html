@@ -5,10 +5,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <meta name="description" content="Explore SANO FILEHUB, an online library for useful documents, books, forms, templates and pictures. Read and download published resources.">
+  <meta name="description" content="Explore ISOMERO SANO, an online library for useful documents, books, forms, templates and pictures. Read and download published resources.">
   <meta name="theme-color" content="#10243b">
 
-  <title>SANO FILEHUB | Knowledge & Resources</title>
+  <title>ISOMERO SANO | Knowledge & Resources</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -638,9 +638,25 @@
       display: block;
     }
 
-    /* Show the complete uploaded document cover without cropping it */
-    .document-cover img.custom-cover-image {
+    /*
+      CUSTOM BOOK COVER FIX:
+      Give uploaded book covers a portrait shape.
+      This prevents the complete cover from being cropped.
+      Ordinary pictures retain their original cover styling.
+    */
+
+    .document-cover.has-custom-cover {
+      height: auto;
+      aspect-ratio: 2 / 3;
+      min-height: 0;
+      background: #eef1f5;
+    }
+
+    .document-cover.has-custom-cover img.custom-cover-image {
+      width: 100%;
+      height: 100%;
       object-fit: contain;
+      object-position: center;
       background: #eef1f5;
     }
 
@@ -656,7 +672,8 @@
       font-size: 30px;
     }
 
-    /* Automatic book-style cover used when Admin has not uploaded a cover */
+    /* AUTOMATIC BOOK-STYLE COVER */
+
     .automatic-book-cover {
       width: 112px;
       height: 138px;
@@ -674,6 +691,7 @@
       overflow: hidden;
       background: linear-gradient(145deg, #244b70, #10243b);
     }
+
     .automatic-book-cover::after {
       content: "";
       position: absolute;
@@ -681,11 +699,13 @@
       border: 1px solid rgba(255,255,255,.28);
       pointer-events: none;
     }
+
     .automatic-book-cover .auto-cover-icon {
       font-size: 27px;
       line-height: 1;
       margin-top: 7px;
     }
+
     .automatic-book-cover .auto-cover-title {
       font-size: 11px;
       line-height: 1.25;
@@ -695,6 +715,7 @@
       overflow: hidden;
       z-index: 1;
     }
+
     .automatic-book-cover .auto-cover-category {
       font-size: 8px;
       letter-spacing: .7px;
@@ -1122,7 +1143,15 @@
 
       .search-box { width: 100%; }
       .document-grid { grid-template-columns: 1fr; }
+
+      /* Keep uploaded book covers portrait-shaped on mobile too. */
       .document-cover { height: 190px; }
+
+      .document-cover.has-custom-cover {
+        height: auto;
+        aspect-ratio: 2 / 3;
+        min-height: 0;
+      }
 
       .about-grid { grid-template-columns: 1fr; }
       .about-panel { min-height: 250px; }
@@ -1147,10 +1176,10 @@
 <header class="site-header">
   <div class="container navbar">
 
-    <a href="index.html" class="brand" aria-label="SANO FILEHUB Home">
+    <a href="index.html" class="brand" aria-label="ISOMERO SANO Home">
       <div class="brand-mark">S</div>
       <div>
-        <div class="brand-name">SANO FILEHUB</div>
+        <div class="brand-name">ISOMERO SANO</div>
         <span class="brand-subtitle">KNOWLEDGE & RESOURCES</span>
       </div>
     </a>
@@ -1202,7 +1231,7 @@
       <div class="book-art">
         <div class="book">
           <div class="book-content">
-            <small>SANO FILEHUB</small>
+            <small>ISOMERO SANO</small>
             <strong>Knowledge<br>for Life</strong>
             <span>READ · LEARN · GROW</span>
           </div>
@@ -1373,12 +1402,12 @@
     </div>
 
     <div class="about-copy">
-      <div class="section-kicker">ABOUT SANO FILEHUB</div>
+      <div class="section-kicker">ABOUT ISOMERO SANO</div>
 
       <h2>A place to find, access and share knowledge.</h2>
 
       <p>
-        SANO FILEHUB is an online document and resource library created
+        ISOMERO SANO is an online document and resource library created
         to make useful information easier to find and access.
       </p>
 
@@ -1450,7 +1479,7 @@
         <a href="index.html" class="brand">
           <div class="brand-mark">S</div>
           <div>
-            <div class="brand-name">SANO FILEHUB</div>
+            <div class="brand-name">ISOMERO SANO</div>
             <span class="brand-subtitle">KNOWLEDGE & RESOURCES</span>
           </div>
         </a>
@@ -1479,7 +1508,7 @@
     </div>
 
     <div class="footer-bottom">
-      <span>© <span id="currentYear"></span> SANO FILEHUB. All rights reserved.</span>
+      <span>© <span id="currentYear"></span> ISOMERO SANO. All rights reserved.</span>
       <span>Developed by <strong>Sano</strong></span>
     </div>
 
@@ -1572,8 +1601,10 @@
 
     const fileURL = getFileURL(doc.file_path);
 
-    // Pictures show the actual picture. Other documents use a custom cover
-    // uploaded by Admin, or an automatic book-style cover.
+    // Pictures show the actual picture.
+    // Other documents use a custom cover uploaded by Admin,
+    // or an automatic book-style cover.
+
     if (isImageDocument(doc)) {
       const image = document.createElement('img');
       image.src = fileURL;
@@ -1582,14 +1613,21 @@
 
       image.onerror = () => {
         image.remove();
+
         const fallback = document.createElement('div');
         fallback.className = 'document-cover-icon';
         fallback.textContent = '🖼️';
+
         cover.appendChild(fallback);
       };
 
       cover.appendChild(image);
+
     } else if (doc.cover_image_path) {
+
+      // Apply the special portrait layout only to custom book covers.
+      cover.classList.add('has-custom-cover');
+
       const coverImage = document.createElement('img');
       coverImage.className = 'custom-cover-image';
       coverImage.src = getFileURL(doc.cover_image_path);
@@ -1598,10 +1636,15 @@
 
       coverImage.onerror = () => {
         coverImage.remove();
+
+        // Remove custom-cover styling if the uploaded cover fails.
+        cover.classList.remove('has-custom-cover');
+
         addAutomaticCover(cover, doc);
       };
 
       cover.appendChild(coverImage);
+
     } else {
       addAutomaticCover(cover, doc);
     }
@@ -1614,7 +1657,7 @@
 
     const description = document.createElement('p');
     description.textContent =
-      doc.description || 'Explore this resource in the SANO FILEHUB library.';
+      doc.description || 'Explore this resource in the ISOMERO SANO library.';
 
     const actions = document.createElement('div');
     actions.className = 'document-actions';
@@ -1656,9 +1699,12 @@
     };
 
     const colors = palettes[doc.category] || ['#405b78', '#1e3045'];
+
     const book = document.createElement('div');
     book.className = 'automatic-book-cover';
-    book.style.background = 'linear-gradient(145deg, ' + colors[0] + ', ' + colors[1] + ')';
+
+    book.style.background =
+      'linear-gradient(145deg, ' + colors[0] + ', ' + colors[1] + ')';
 
     const icon = document.createElement('div');
     icon.className = 'auto-cover-icon';
@@ -1666,7 +1712,7 @@
 
     const title = document.createElement('div');
     title.className = 'auto-cover-title';
-    title.textContent = doc.title || 'SANO FILEHUB';
+    title.textContent = doc.title || 'ISOMERO SANO';
 
     const label = document.createElement('div');
     label.className = 'auto-cover-category';
@@ -1675,6 +1721,7 @@
     book.appendChild(icon);
     book.appendChild(title);
     book.appendChild(label);
+
     container.appendChild(book);
   }
 
@@ -1725,6 +1772,7 @@
 
       empty.append(icon, heading, paragraph);
       documentGrid.appendChild(empty);
+
       return;
     }
 
