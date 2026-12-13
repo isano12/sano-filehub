@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin Dashboard | SANO FILEHUB</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f6fa;color:#172033}
@@ -42,6 +40,10 @@ textarea{min-height:85px}
 .published{background:#d8eaff}
 .private{background:#e8eaf0}
 .document-url{display:block;padding:10px;background:#f1f5f9;border-radius:6px;overflow-wrap:anywhere;margin:8px 0}
+.cover-preview-wrap{margin:8px 0 16px}
+.cover-preview{display:none;width:150px;height:190px;object-fit:cover;border-radius:7px;border:1px solid #ccd5e0;background:#f1f5f9}
+.help{font-size:13px;color:#64748b;margin-top:-8px;margin-bottom:14px;line-height:1.5}
+.cover-thumb{width:76px;height:96px;object-fit:cover;border-radius:5px;border:1px solid #dce3eb;display:block;margin:8px 0}
 footer{text-align:center;padding:22px;color:#64748b}
 @media(max-width:650px){
  .navigation{grid-template-columns:repeat(2,1fr)}
@@ -49,7 +51,6 @@ footer{text-align:center;padding:22px;color:#64748b}
 }
 </style>
 </head>
-
 <body>
 <header>
     <h2>SANO FILEHUB</h2>
@@ -108,6 +109,14 @@ footer{text-align:center;padding:22px;color:#64748b}
 
             <label for="privateFile">Select Document or Picture</label>
             <input id="privateFile" type="file" required>
+            <p class="help">The document itself is required. Maximum size: 50 MB.</p>
+
+            <label for="coverFile">Optional Book / Document Cover Image</label>
+            <input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+            <p class="help">Optional. Choose a JPG, PNG, WEBP or GIF image. Maximum size: 10 MB. If you do not choose one, the Home Page can use its automatic category cover.</p>
+            <div class="cover-preview-wrap">
+                <img id="coverPreview" class="cover-preview" alt="Selected cover preview">
+            </div>
 
             <button type="submit" class="success" id="savePrivateBtn">Save Document Privately</button>
         </form>
@@ -142,6 +151,7 @@ const PRIVATE_BUCKET = 'admin-private-documents';
 const PUBLIC_BUCKET = 'public-documents';
 
 let adminUser = null;
+let coverPreviewUrl = null;
 const $ = id => document.getElementById(id);
 
 function message(id, text, type = '') {
@@ -164,6 +174,51 @@ function publicDocumentUrl(id) {
         window.location.href
     ).href;
 }
+
+function safeFileName(name) {
+    return name.replace(/[^a-zA-Z0-9._-]/g, '_');
+}
+
+function publicFileUrl(path) {
+    if (!path) return '';
+    const { data } = db.storage.from(PUBLIC_BUCKET).getPublicUrl(path);
+    return data.publicUrl;
+}
+
+$('coverFile').addEventListener('change', () => {
+    const file = $('coverFile').files[0];
+    const preview = $('coverPreview');
+
+    if (coverPreviewUrl) {
+        URL.revokeObjectURL(coverPreviewUrl);
+        coverPreviewUrl = null;
+    }
+
+    if (!file) {
+        preview.removeAttribute('src');
+        preview.style.display = 'none';
+        return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+        message('privateMessage', 'Cover must be an image file.', 'error');
+        $('coverFile').value = '';
+        preview.style.display = 'none';
+        return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+        message('privateMessage', 'Cover image must be 10 MB or smaller.', 'error');
+        $('coverFile').value = '';
+        preview.style.display = 'none';
+        return;
+    }
+
+    coverPreviewUrl = URL.createObjectURL(file);
+    preview.src = coverPreviewUrl;
+    preview.style.display = 'block';
+    message('privateMessage', 'Cover image selected. It will be saved with the document.', 'ok');
+});
 
 document.querySelectorAll('.nav-btn').forEach(button => {
     button.addEventListener('click', () => {
@@ -305,6 +360,7 @@ $('privateForm').addEventListener('submit', async event => {
     const description = $('description').value.trim();
     const instructions = $('instructions').value.trim();
     const file = $('privateFile').files[0];
+    const coverFile = $('coverFile').files[0];
 
     if (!file || !title || !category) {
         message('privateMessage', 'Fill in the required fields.', 'error');
@@ -312,7 +368,17 @@ $('privateForm').addEventListener('submit', async event => {
     }
 
     if (file.size > 50 * 1024 * 1024) {
-        message('privateMessage', 'Maximum file size is 50 MB.', 'error');
+        message('privateMessage', 'Maximum document file size is 50 MB.', 'error');
+        return;
+    }
+
+    if (coverFile && !coverFile.type.startsWith('image/')) {
+        message('privateMessage', 'Cover must be an image file.', 'error');
+        return;
+    }
+
+    if (coverFile && coverFile.size > 10 * 1024 * 1024) {
+        message('privateMessage', 'Cover image must be 10 MB or smaller.', 'error');
         return;
     }
 
@@ -321,10 +387,11 @@ $('privateForm').addEventListener('submit', async event => {
     button.textContent = 'Saving...';
 
     let path = null;
-    let uploaded = false;
+    let coverPath = null;
+    const uploadedPaths = [];
 
     try {
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const safeName = safeFileName(file.name);
         path = adminUser.id + '/' + crypto.randomUUID() + '_' + safeName;
 
         const { error: uploadError } = await db.storage
@@ -335,7 +402,22 @@ $('privateForm').addEventListener('submit', async event => {
             });
 
         if (uploadError) throw uploadError;
-        uploaded = true;
+        uploadedPaths.push(path);
+
+        if (coverFile) {
+            const coverName = safeFileName(coverFile.name);
+            coverPath = adminUser.id + '/covers/' + crypto.randomUUID() + '_' + coverName;
+
+            const { error: coverUploadError } = await db.storage
+                .from(PRIVATE_BUCKET)
+                .upload(coverPath, coverFile, {
+                    upsert: false,
+                    contentType: coverFile.type
+                });
+
+            if (coverUploadError) throw coverUploadError;
+            uploadedPaths.push(coverPath);
+        }
 
         const { error: insertError } = await db
             .from('admin_documents')
@@ -347,21 +429,28 @@ $('privateForm').addEventListener('submit', async event => {
                 instructions,
                 file_path: path,
                 original_file_name: file.name,
-                mime_type: file.type || null
+                mime_type: file.type || null,
+                cover_image_path: coverPath
             });
 
         if (insertError) throw insertError;
 
-        message('privateMessage', 'Document saved privately. It has not been published.', 'ok');
+        message('privateMessage', 'Document saved privately' + (coverPath ? ' with its cover image.' : '. No custom cover was added; the Home Page can use an automatic cover.'), 'ok');
         $('privateForm').reset();
+        $('coverPreview').removeAttribute('src');
+        $('coverPreview').style.display = 'none';
+        if (coverPreviewUrl) {
+            URL.revokeObjectURL(coverPreviewUrl);
+            coverPreviewUrl = null;
+        }
         await loadPrivateDocuments();
         await loadPublishedDocuments();
     } catch (error) {
         console.error(error);
 
-        if (uploaded && path) {
-            const { error: cleanupError } = await db.storage.from(PRIVATE_BUCKET).remove([path]);
-            if (cleanupError) console.error('File cleanup error:', cleanupError);
+        if (uploadedPaths.length) {
+            const { error: cleanupError } = await db.storage.from(PRIVATE_BUCKET).remove(uploadedPaths);
+            if (cleanupError) console.error('Private file cleanup error:', cleanupError);
         }
 
         message('privateMessage', 'Could not save: ' + error.message, 'error');
@@ -397,6 +486,20 @@ async function loadPrivateDocuments() {
             card.appendChild(element('p', 'Category: ' + doc.category));
             card.appendChild(element('p', 'File: ' + doc.original_file_name));
             card.appendChild(element('p', 'Description: ' + (doc.description || 'None')));
+
+            if (doc.cover_image_path) {
+                const cover = document.createElement('img');
+                cover.className = 'cover-thumb';
+                cover.alt = 'Document cover';
+                db.storage.from(PRIVATE_BUCKET).createSignedUrl(doc.cover_image_path, 300)
+                    .then(({ data: signed, error: signedError }) => {
+                        if (!signedError && signed) cover.src = signed.signedUrl;
+                    });
+                card.appendChild(cover);
+                card.appendChild(element('p', 'Custom cover image: Added'));
+            } else {
+                card.appendChild(element('p', 'Custom cover image: Not added (automatic cover can be used)'));
+            }
 
             const isPublished = Boolean(doc.public_document_id);
             card.appendChild(element(
@@ -453,6 +556,7 @@ async function publishDocument(doc) {
     if (!confirm('Publish "' + doc.title + '" to the public library?')) return;
 
     let publicPath = null;
+    let publicCoverPath = null;
     let publicRecordId = null;
 
     try {
@@ -463,7 +567,7 @@ async function publishDocument(doc) {
             .download(doc.file_path);
         if (downloadError) throw downloadError;
 
-        const safeName = doc.original_file_name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const safeName = safeFileName(doc.original_file_name);
         publicPath = adminUser.id + '/' + crypto.randomUUID() + '_' + safeName;
 
         const { error: uploadError } = await db.storage
@@ -473,6 +577,25 @@ async function publishDocument(doc) {
                 contentType: doc.mime_type || 'application/octet-stream'
             });
         if (uploadError) throw uploadError;
+
+        if (doc.cover_image_path) {
+            const { data: coverFile, error: coverDownloadError } = await db.storage
+                .from(PRIVATE_BUCKET)
+                .download(doc.cover_image_path);
+            if (coverDownloadError) throw coverDownloadError;
+
+            const coverName = safeFileName(doc.cover_image_path.split('/').pop() || 'cover-image');
+            publicCoverPath = adminUser.id + '/covers/' + crypto.randomUUID() + '_' + coverName;
+
+            const coverType = coverFile.type || 'image/jpeg';
+            const { error: coverUploadError } = await db.storage
+                .from(PUBLIC_BUCKET)
+                .upload(publicCoverPath, coverFile, {
+                    upsert: false,
+                    contentType: coverType
+                });
+            if (coverUploadError) throw coverUploadError;
+        }
 
         const { data: publicDoc, error: insertError } = await db
             .from('public_documents')
@@ -484,6 +607,7 @@ async function publishDocument(doc) {
                 file_path: publicPath,
                 original_file_name: doc.original_file_name,
                 mime_type: doc.mime_type,
+                cover_image_path: publicCoverPath,
                 is_published: true
             })
             .select()
@@ -511,8 +635,9 @@ async function publishDocument(doc) {
             if (rowError) console.error('Public record cleanup failed:', rowError);
         }
 
-        if (publicPath) {
-            const { error: fileError } = await db.storage.from(PUBLIC_BUCKET).remove([publicPath]);
+        const pathsToRemove = [publicPath, publicCoverPath].filter(Boolean);
+        if (pathsToRemove.length) {
+            const { error: fileError } = await db.storage.from(PUBLIC_BUCKET).remove(pathsToRemove);
             if (fileError) console.error('Public file cleanup failed:', fileError);
         }
 
@@ -558,6 +683,14 @@ async function loadPublishedDocuments() {
             card.appendChild(element('p', 'File: ' + pub.original_file_name));
             card.appendChild(element('span', 'PUBLISHED', 'status published'));
 
+            if (pub.cover_image_path) {
+                const cover = document.createElement('img');
+                cover.className = 'cover-thumb';
+                cover.alt = 'Published cover image';
+                cover.src = publicFileUrl(pub.cover_image_path);
+                card.appendChild(cover);
+            }
+
             const url = publicDocumentUrl(pub.id);
             card.appendChild(element('p', 'Document URL:'));
             const urlText = element('a', url, 'document-url');
@@ -580,8 +713,7 @@ async function loadPublishedDocuments() {
 
             const view = element('button', 'View Public File', 'primary');
             view.addEventListener('click', () => {
-                const { data } = db.storage.from(PUBLIC_BUCKET).getPublicUrl(pub.file_path);
-                window.open(data.publicUrl, '_blank', 'noopener');
+                window.open(publicFileUrl(pub.file_path), '_blank', 'noopener');
             });
 
             const unpublish = element('button', 'Unpublish', 'warning');
@@ -615,17 +747,18 @@ async function unpublishDocument(doc) {
 
         const { data: pub, error: findError } = await db
             .from('public_documents')
-            .select('id, file_path')
+            .select('id, file_path, cover_image_path')
             .eq('id', doc.public_document_id)
             .single();
         if (findError) throw findError;
 
-        const { error: fileError } = await db.storage.from(PUBLIC_BUCKET).remove([pub.file_path]);
+        const publicPaths = [pub.file_path, pub.cover_image_path].filter(Boolean);
+        const { error: fileError } = await db.storage.from(PUBLIC_BUCKET).remove(publicPaths);
         if (fileError) throw fileError;
 
         const { error: rowError } = await db.from('public_documents').delete().eq('id', pub.id);
         if (rowError) {
-            throw new Error('Public file was removed, but its record could not be deleted: ' + rowError.message);
+            throw new Error('Public files were removed, but the public record could not be deleted: ' + rowError.message);
         }
 
         const { error: updateError } = await db
@@ -635,7 +768,7 @@ async function unpublishDocument(doc) {
             .eq('admin_id', adminUser.id);
         if (updateError) throw updateError;
 
-        message('publishedMessage', 'Unpublished. Original remains in My Documents.', 'ok');
+        message('publishedMessage', 'Unpublished. Original document and its private cover remain saved.', 'ok');
         await loadPrivateDocuments();
         await loadPublishedDocuments();
     } catch (error) {
@@ -645,7 +778,7 @@ async function unpublishDocument(doc) {
 }
 
 async function deletePrivateDocument(doc) {
-    if (!confirm('Permanently delete "' + doc.title + '" and its private file?')) return;
+    if (!confirm('Permanently delete "' + doc.title + '" and its private file and cover?')) return;
 
     try {
         message('myMessage', 'Deleting document...');
@@ -653,19 +786,21 @@ async function deletePrivateDocument(doc) {
         if (doc.public_document_id) {
             const { data: pub, error: findError } = await db
                 .from('public_documents')
-                .select('id, file_path')
+                .select('id, file_path, cover_image_path')
                 .eq('id', doc.public_document_id)
                 .single();
             if (findError) throw findError;
 
-            const { error: publicFileError } = await db.storage.from(PUBLIC_BUCKET).remove([pub.file_path]);
+            const publicPaths = [pub.file_path, pub.cover_image_path].filter(Boolean);
+            const { error: publicFileError } = await db.storage.from(PUBLIC_BUCKET).remove(publicPaths);
             if (publicFileError) throw publicFileError;
 
             const { error: publicRowError } = await db.from('public_documents').delete().eq('id', pub.id);
             if (publicRowError) throw publicRowError;
         }
 
-        const { error: privateFileError } = await db.storage.from(PRIVATE_BUCKET).remove([doc.file_path]);
+        const privatePaths = [doc.file_path, doc.cover_image_path].filter(Boolean);
+        const { error: privateFileError } = await db.storage.from(PRIVATE_BUCKET).remove(privatePaths);
         if (privateFileError) throw privateFileError;
 
         const { error: rowError } = await db
@@ -675,7 +810,7 @@ async function deletePrivateDocument(doc) {
             .eq('admin_id', adminUser.id);
         if (rowError) throw rowError;
 
-        message('myMessage', 'Document deleted successfully.', 'ok');
+        message('myMessage', 'Document and its cover image deleted successfully.', 'ok');
         await loadPrivateDocuments();
         await loadPublishedDocuments();
     } catch (error) {
