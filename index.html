@@ -5,9 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>SANO FILEHUB | Secure Document Management</title>
+    <title>SANO FILEHUB | Documents, Books & Pictures</title>
 
-    <meta name="description" content="SANO FILEHUB - Securely store, organize and manage your documents and pictures.">
+    <meta name="description" content="Discover and download useful documents, forms, templates, books and pictures from SANO FILEHUB.">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
         * {
@@ -24,27 +26,23 @@
             line-height: 1.6;
         }
 
-        a {
-            text-decoration: none;
-        }
-
-        /* NAVIGATION */
+        a { text-decoration: none; }
 
         header {
             width: 100%;
-            background: #ffffff;
+            background: #fff;
             display: flex;
             align-items: center;
             justify-content: space-between;
             padding: 18px 7%;
-            box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+            box-shadow: 0 3px 15px rgba(0,0,0,.06);
             position: sticky;
             top: 0;
             z-index: 1000;
         }
 
         .logo {
-            font-size: 25px;
+            font-size: 24px;
             font-weight: 800;
             color: #155eef;
             letter-spacing: 1px;
@@ -53,23 +51,21 @@
         nav {
             display: flex;
             align-items: center;
-            gap: 27px;
+            gap: 20px;
+            flex-wrap: wrap;
         }
 
         nav a {
             color: #344563;
             font-weight: 600;
             font-size: 14px;
-            transition: 0.3s;
         }
 
-        nav a:hover {
-            color: #155eef;
-        }
+        nav a:hover { color: #155eef; }
 
         .nav-login {
             border: 1px solid #155eef;
-            padding: 9px 19px;
+            padding: 9px 17px;
             border-radius: 7px;
             color: #155eef;
         }
@@ -77,7 +73,7 @@
         .nav-register {
             background: #155eef;
             color: white;
-            padding: 10px 20px;
+            padding: 10px 18px;
             border-radius: 7px;
         }
 
@@ -86,21 +82,17 @@
             color: white;
         }
 
-        /* HERO SECTION */
-
         .hero {
-            min-height: 570px;
-            padding: 100px 7%;
+            min-height: 520px;
+            padding: 90px 7%;
             display: flex;
             align-items: center;
             background:
                 radial-gradient(circle at 85% 20%, #dceaff 0, transparent 35%),
-                linear-gradient(120deg, #f1f6ff, #ffffff);
+                linear-gradient(120deg, #f1f6ff, #fff);
         }
 
-        .hero-content {
-            max-width: 720px;
-        }
+        .hero-content { max-width: 720px; }
 
         .hero-label {
             display: inline-block;
@@ -120,9 +112,7 @@
             margin-bottom: 23px;
         }
 
-        .hero h1 span {
-            color: #155eef;
-        }
+        .hero h1 span { color: #155eef; }
 
         .hero p {
             font-size: 18px;
@@ -139,22 +129,18 @@
 
         .btn {
             display: inline-block;
-            padding: 14px 27px;
+            padding: 13px 25px;
             border-radius: 8px;
             font-weight: bold;
-            transition: 0.3s;
+            transition: .3s;
         }
 
         .btn-primary {
             background: #155eef;
             color: white;
-            box-shadow: 0 6px 15px rgba(21,94,239,0.2);
         }
 
-        .btn-primary:hover {
-            background: #0845bd;
-            transform: translateY(-2px);
-        }
+        .btn-primary:hover { background: #0845bd; }
 
         .btn-secondary {
             border: 1px solid #cbd5e1;
@@ -162,19 +148,12 @@
             background: white;
         }
 
-        .btn-secondary:hover {
-            border-color: #155eef;
-            color: #155eef;
-        }
-
-        /* TRUST STRIP */
-
         .trust {
             background: white;
-            padding: 25px 7%;
+            padding: 24px 7%;
             display: flex;
             justify-content: center;
-            gap: 55px;
+            gap: 45px;
             flex-wrap: wrap;
             border-bottom: 1px solid #e8edf5;
         }
@@ -190,16 +169,14 @@
             margin-right: 7px;
         }
 
-        /* GENERAL SECTIONS */
-
         .section {
-            padding: 85px 7%;
+            padding: 75px 7%;
             text-align: center;
         }
 
         .section-heading {
-            max-width: 650px;
-            margin: 0 auto 45px;
+            max-width: 700px;
+            margin: 0 auto 35px;
         }
 
         .section-heading h2 {
@@ -208,8 +185,179 @@
             margin-bottom: 12px;
         }
 
-        .section-heading p {
+        .section-heading p { color: #64748b; }
+
+        /* PUBLIC LIBRARY */
+
+        .library {
+            background: #fff;
+        }
+
+        .library-stats {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 25px 0 35px;
+        }
+
+        .stat-card {
+            background: #f5f8fc;
+            border: 1px solid #e5ebf4;
+            border-radius: 12px;
+            padding: 17px 35px;
+            min-width: 180px;
+        }
+
+        .stat-card strong {
+            display: block;
+            font-size: 30px;
+            color: #155eef;
+        }
+
+        .stat-card span {
             color: #64748b;
+            font-size: 14px;
+        }
+
+        .library-controls {
+            max-width: 850px;
+            margin: 0 auto 30px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .library-controls input,
+        .library-controls select {
+            flex: 1;
+            min-width: 200px;
+            padding: 14px;
+            border: 1px solid #d5deeb;
+            border-radius: 8px;
+            font-size: 15px;
+            background: white;
+            outline: none;
+        }
+
+        .library-controls input:focus,
+        .library-controls select:focus {
+            border-color: #155eef;
+        }
+
+        .document-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 22px;
+            text-align: left;
+        }
+
+        .document-card {
+            background: white;
+            border: 1px solid #e5ebf4;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: .25s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .document-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(20,50,100,.09);
+        }
+
+        .document-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            background: #eaf1ff;
+        }
+
+        .document-placeholder {
+            height: 180px;
+            background: #eaf1ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 55px;
+        }
+
+        .document-info {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .document-category {
+            display: inline-block;
+            color: #155eef;
+            background: #eaf1ff;
+            border-radius: 20px;
+            padding: 5px 11px;
+            font-size: 11px;
+            font-weight: bold;
+            align-self: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .document-info h3 {
+            color: #172b4d;
+            font-size: 18px;
+            margin-bottom: 9px;
+        }
+
+        .document-info p {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 15px;
+            flex: 1;
+            overflow-wrap: anywhere;
+        }
+
+        .document-link {
+            display: inline-block;
+            background: #155eef;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 7px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .document-link:hover { background: #0845bd; }
+
+        .library-message {
+            padding: 30px 15px;
+            color: #64748b;
+            background: #f5f8fc;
+            border-radius: 10px;
+            text-align: center;
+            grid-column: 1 / -1;
+        }
+
+        /* ADVERTISEMENT AREA */
+
+        .ad-section {
+            padding: 25px 7%;
+            background: #f5f8fc;
+        }
+
+        .ad-placeholder {
+            max-width: 900px;
+            min-height: 100px;
+            margin: auto;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 13px;
+            padding: 20px;
         }
 
         /* FEATURES */
@@ -222,16 +370,10 @@
 
         .feature-card {
             background: white;
-            padding: 30px 23px;
+            padding: 28px 22px;
             border-radius: 13px;
             text-align: left;
             border: 1px solid #e8edf5;
-            transition: 0.3s;
-        }
-
-        .feature-card:hover {
-            transform: translateY(-7px);
-            box-shadow: 0 12px 30px rgba(20,50,100,0.09);
         }
 
         .feature-icon {
@@ -243,13 +385,12 @@
             background: #eaf1ff;
             border-radius: 12px;
             font-size: 26px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
 
         .feature-card h3 {
             font-size: 18px;
             margin-bottom: 10px;
-            color: #172b4d;
         }
 
         .feature-card p {
@@ -257,11 +398,7 @@
             color: #64748b;
         }
 
-        /* ABOUT */
-
-        .about {
-            background: white;
-        }
+        .about { background: white; }
 
         .about-content {
             max-width: 850px;
@@ -280,8 +417,6 @@
             font-size: 16px;
             margin-bottom: 15px;
         }
-
-        /* HOW IT WORKS */
 
         .steps {
             display: grid;
@@ -311,16 +446,10 @@
             margin: 0 auto 15px;
         }
 
-        .step h3 {
-            margin-bottom: 10px;
-        }
-
         .step p {
             color: #64748b;
             font-size: 14px;
         }
-
-        /* CALL TO ACTION */
 
         .cta {
             margin: 50px 7%;
@@ -346,23 +475,12 @@
             color: #155eef;
         }
 
-        /* CONTACT */
-
-        .contact {
-            background: white;
-        }
+        .contact { background: white; }
 
         .contact p {
             color: #64748b;
             margin: 10px 0;
         }
-
-        .contact a {
-            color: #155eef;
-            font-weight: bold;
-        }
-
-        /* FOOTER */
 
         footer {
             background: #102a56;
@@ -383,16 +501,13 @@
             margin: 6px 0;
         }
 
-        /* MOBILE RESPONSIVENESS */
-
         @media (max-width: 900px) {
-            .features {
+            .features,
+            .document-grid {
                 grid-template-columns: repeat(2, 1fr);
             }
 
-            .steps {
-                grid-template-columns: 1fr;
-            }
+            .steps { grid-template-columns: 1fr; }
         }
 
         @media (max-width: 650px) {
@@ -404,30 +519,24 @@
 
             nav {
                 justify-content: center;
-                gap: 13px;
-                flex-wrap: wrap;
+                gap: 12px;
             }
 
-            nav a {
-                font-size: 12px;
-            }
+            nav a { font-size: 12px; }
 
             .hero {
-                min-height: 480px;
-                padding: 75px 6%;
+                min-height: 450px;
+                padding: 65px 6%;
             }
 
-            .hero p {
-                font-size: 16px;
-            }
+            .hero p { font-size: 16px; }
 
-            .features {
+            .features,
+            .document-grid {
                 grid-template-columns: 1fr;
             }
 
-            .section {
-                padding: 65px 6%;
-            }
+            .section { padding: 60px 6%; }
 
             .section-heading h2,
             .about-content h2 {
@@ -435,17 +544,18 @@
             }
 
             .trust {
-                gap: 18px;
+                gap: 15px;
                 flex-direction: column;
                 align-items: center;
             }
 
-            .cta {
-                margin: 30px 5%;
-            }
+            .cta { margin: 30px 5%; }
 
-            .cta h2 {
-                font-size: 25px;
+            .cta h2 { font-size: 25px; }
+
+            .stat-card {
+                width: 100%;
+                max-width: 280px;
             }
         }
     </style>
@@ -458,6 +568,7 @@
 
     <nav>
         <a href="#home">Home</a>
+        <a href="#library">Library</a>
         <a href="#services">Services</a>
         <a href="#about">About Us</a>
         <a href="#contact">Contact</a>
@@ -466,47 +577,94 @@
     </nav>
 </header>
 
-<!-- HERO -->
-
 <section class="hero" id="home">
     <div class="hero-content">
-
-        <div class="hero-label">
-            YOUR SECURE DIGITAL FILE SPACE
-        </div>
+        <div class="hero-label">YOUR DIGITAL DOCUMENT LIBRARY</div>
 
         <h1>
-            Your Files.<br>
-            Your Control.<br>
+            Discover Useful<br>
+            Documents & Pictures.<br>
             <span>All in One Place.</span>
         </h1>
 
         <p>
-            Store, organize and manage your documents and pictures
-            securely. Access your important files whenever you need them
-            with SANO FILEHUB.
+            Find useful documents, forms, templates, books and pictures.
+            Read, learn and download resources from SANO FILEHUB.
+            You can also create an account to manage your personal files.
         </p>
 
         <div class="hero-buttons">
-            <a href="register.html" class="btn btn-primary">
-                Get Started →
-            </a>
-
-            <a href="login.html" class="btn btn-secondary">
-                Login to Your Account
-            </a>
+            <a href="#library" class="btn btn-primary">Explore Library →</a>
+            <a href="login.html" class="btn btn-secondary">Login to Your Account</a>
         </div>
-
     </div>
 </section>
 
-<!-- TRUST -->
-
 <section class="trust">
-    <div class="trust-item"><span>✓</span> Private File Storage</div>
-    <div class="trust-item"><span>✓</span> Organized Documents</div>
-    <div class="trust-item"><span>✓</span> Personal Accounts</div>
-    <div class="trust-item"><span>✓</span> Admin Approval</div>
+    <div class="trust-item"><span>✓</span> Public Learning Resources</div>
+    <div class="trust-item"><span>✓</span> Useful Documents</div>
+    <div class="trust-item"><span>✓</span> Personal File Storage</div>
+    <div class="trust-item"><span>✓</span> Admin Approved Publishing</div>
+</section>
+
+<!-- PUBLIC DOCUMENT LIBRARY -->
+
+<section class="section library" id="library">
+
+    <div class="section-heading">
+        <h2>Explore Our Public Library</h2>
+        <p>
+            Discover useful documents, application letters, CVs,
+            business resources, forms, books and pictures.
+            These resources are available to everyone.
+        </p>
+    </div>
+
+    <div class="library-stats">
+        <div class="stat-card">
+            <strong id="documentCount">0</strong>
+            <span>Published Documents</span>
+        </div>
+
+        <div class="stat-card">
+            <strong id="pictureCount">0</strong>
+            <span>Published Pictures</span>
+        </div>
+    </div>
+
+    <div class="library-controls">
+        <input
+            type="search"
+            id="searchInput"
+            placeholder="Search documents by name..."
+            aria-label="Search documents"
+        >
+
+        <select id="categoryFilter" aria-label="Filter by category">
+            <option value="all">All Categories</option>
+            <option value="Education">Education</option>
+            <option value="CV & Résumé">CV & Résumé</option>
+            <option value="Application Letters">Application Letters</option>
+            <option value="Business">Business</option>
+            <option value="Forms & Templates">Forms & Templates</option>
+            <option value="Books & E-books">Books & E-books</option>
+            <option value="Pictures">Pictures</option>
+            <option value="Other Documents">Other Documents</option>
+        </select>
+    </div>
+
+    <div class="document-grid" id="documentGrid">
+        <div class="library-message">Loading public library...</div>
+    </div>
+
+</section>
+
+<!-- ADVERTISEMENT PLACEHOLDER -->
+
+<section class="ad-section">
+    <div class="ad-placeholder">
+        Advertisement space
+    </div>
 </section>
 
 <!-- SERVICES -->
@@ -516,8 +674,8 @@
     <div class="section-heading">
         <h2>Everything You Need in One Place</h2>
         <p>
-            SANO FILEHUB helps you keep your important digital
-            documents organized and accessible.
+            SANO FILEHUB helps you discover public resources
+            and manage your personal digital files.
         </p>
     </div>
 
@@ -525,28 +683,26 @@
 
         <div class="feature-card">
             <div class="feature-icon">📄</div>
-            <h3>Document Management</h3>
+            <h3>Document Library</h3>
             <p>
-                Store and organize PDF, Word, Excel and other
-                important documents.
+                Discover useful PDF, Word, Excel and other
+                published documents.
             </p>
         </div>
 
         <div class="feature-card">
             <div class="feature-icon">🖼️</div>
-            <h3>Picture Storage</h3>
+            <h3>Pictures</h3>
             <p>
-                Keep your photos organized and access them
-                whenever you need them.
+                Explore pictures published in the public library.
             </p>
         </div>
 
         <div class="feature-card">
             <div class="feature-icon">🔐</div>
-            <h3>Privacy & Security</h3>
+            <h3>Private Storage</h3>
             <p>
-                Personal accounts and protected storage help
-                keep your files private.
+                Create an account to securely manage your own files.
             </p>
         </div>
 
@@ -554,8 +710,8 @@
             <div class="feature-icon">📂</div>
             <h3>Easy Organization</h3>
             <p>
-                Give documents names, categories, dates and
-                descriptions to find them easily.
+                Organize personal documents using names,
+                categories, dates and descriptions.
             </p>
         </div>
 
@@ -565,35 +721,34 @@
 <!-- ABOUT -->
 
 <section class="section about" id="about">
-
     <div class="about-content">
         <h2>About SANO FILEHUB</h2>
 
         <p>
-            SANO FILEHUB is a digital document management platform
-            designed to make storing and organizing files easier.
+            SANO FILEHUB is a digital platform designed to make
+            discovering, reading and managing documents easier.
         </p>
 
         <p>
-            Our goal is to provide users with a simple and organized
-            place to manage their personal documents and pictures.
+            Our public library provides useful resources such as
+            forms, templates, CVs, application letters, business
+            documents, educational materials, books and pictures.
         </p>
 
         <p>
-            Every registered account is subject to administrator
-            approval before accessing the file management system.
+            Visitors can explore published resources without creating
+            an account. Registered users can request approval to access
+            their own private file management space.
         </p>
     </div>
-
 </section>
 
 <!-- HOW IT WORKS -->
 
 <section class="section">
-
     <div class="section-heading">
-        <h2>How It Works</h2>
-        <p>Start managing your documents in three simple steps.</p>
+        <h2>How Personal File Storage Works</h2>
+        <p>Manage your personal files in three simple steps.</p>
     </div>
 
     <div class="steps">
@@ -621,33 +776,27 @@
             <h3>Manage Your Files</h3>
             <p>
                 Login to upload, organize, preview and download
-                your documents.
+                your personal documents.
             </p>
         </div>
 
     </div>
-
 </section>
-
-<!-- CALL TO ACTION -->
 
 <section class="cta">
     <h2>Ready to Organize Your Files?</h2>
 
     <p>
-        Join SANO FILEHUB and manage your important documents
+        Create your account and manage your important documents
         in one organized place.
     </p>
 
-    <a href="register.html" class="btn">
-        Create Your Account →
-    </a>
+    <a href="register.html" class="btn">Create Your Account →</a>
 </section>
 
 <!-- CONTACT -->
 
 <section class="section contact" id="contact">
-
     <div class="section-heading">
         <h2>Contact Us</h2>
         <p>
@@ -658,20 +807,169 @@
 
     <p>Platform: SANO FILEHUB</p>
     <p>Support: Contact the system administrator.</p>
-
 </section>
-
-<!-- FOOTER -->
 
 <footer>
     <div class="footer-logo">SANO FILEHUB</div>
-
     <p>Your Files, Your Control.</p>
-
     <p>© 2026 SANO FILEHUB. All Rights Reserved.</p>
-
     <p>Developed by Sano</p>
 </footer>
+
+<script>
+    // SUPABASE CONNECTION
+
+    const SUPABASE_URL = 'https://mlqbybxyytkbgzlngoxr.supabase.co';
+
+    const SUPABASE_KEY = 'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
+
+    const db = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+
+    // PUBLIC LIBRARY
+
+    let allDocuments = [];
+
+    const documentGrid = document.getElementById('documentGrid');
+    const searchInput = document.getElementById('searchInput');
+    const categoryFilter = document.getElementById('categoryFilter');
+
+    async function loadPublicDocuments() {
+        documentGrid.textContent = 'Loading public library...';
+
+        const { data, error } = await db
+            .from('public_documents')
+            .select('*')
+            .eq('is_published', true)
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            console.error('Library error:', error);
+
+            documentGrid.textContent =
+                'The public library could not be loaded. Please try again later.';
+
+            return;
+        }
+
+        allDocuments = data || [];
+
+        const pictures = allDocuments.filter(
+            doc => doc.category === 'Pictures'
+        );
+
+        const documents = allDocuments.filter(
+            doc => doc.category !== 'Pictures'
+        );
+
+        document.getElementById('documentCount').textContent =
+            documents.length;
+
+        document.getElementById('pictureCount').textContent =
+            pictures.length;
+
+        displayDocuments(allDocuments);
+    }
+
+    function displayDocuments(documents) {
+        documentGrid.replaceChildren();
+
+        if (!documents.length) {
+            const message = document.createElement('div');
+            message.className = 'library-message';
+            message.textContent =
+                'No published documents found. Please try another search or category.';
+
+            documentGrid.appendChild(message);
+            return;
+        }
+
+        documents.forEach(doc => {
+            const card = document.createElement('article');
+            card.className = 'document-card';
+
+            const isPicture = doc.category === 'Pictures' ||
+                (doc.mime_type && doc.mime_type.startsWith('image/'));
+
+            if (isPicture && doc.file_path) {
+                const imageUrl = db.storage
+                    .from('public-documents')
+                    .getPublicUrl(doc.file_path).data.publicUrl;
+
+                const image = document.createElement('img');
+                image.className = 'document-image';
+                image.src = imageUrl;
+                image.alt = doc.title || 'Published picture';
+                image.loading = 'lazy';
+
+                card.appendChild(image);
+            } else {
+                const placeholder = document.createElement('div');
+                placeholder.className = 'document-placeholder';
+                placeholder.textContent = '📄';
+
+                card.appendChild(placeholder);
+            }
+
+            const info = document.createElement('div');
+            info.className = 'document-info';
+
+            const category = document.createElement('span');
+            category.className = 'document-category';
+            category.textContent = doc.category || 'Other Documents';
+
+            const title = document.createElement('h3');
+            title.textContent = doc.title || 'Untitled Document';
+
+            const description = document.createElement('p');
+            description.textContent =
+                doc.description || 'Open this resource to read more details.';
+
+            const link = document.createElement('a');
+            link.className = 'document-link';
+            link.textContent = 'View Document →';
+            link.href = 'document.html?id=' + encodeURIComponent(doc.id);
+
+            info.appendChild(category);
+            info.appendChild(title);
+            info.appendChild(description);
+            info.appendChild(link);
+
+            card.appendChild(info);
+            documentGrid.appendChild(card);
+        });
+    }
+
+    function filterDocuments() {
+        const searchTerm = searchInput.value.trim().toLowerCase();
+        const selectedCategory = categoryFilter.value;
+
+        const filtered = allDocuments.filter(doc => {
+            const title = (doc.title || '').toLowerCase();
+            const description = (doc.description || '').toLowerCase();
+            const category = doc.category || '';
+
+            const matchesSearch =
+                title.includes(searchTerm) ||
+                description.includes(searchTerm);
+
+            const matchesCategory =
+                selectedCategory === 'all' ||
+                category === selectedCategory;
+
+            return matchesSearch && matchesCategory;
+        });
+
+        displayDocuments(filtered);
+    }
+
+    searchInput.addEventListener('input', filterDocuments);
+    categoryFilter.addEventListener('change', filterDocuments);
+
+    loadPublicDocuments();
+</script>
 
 </body>
 </html>
