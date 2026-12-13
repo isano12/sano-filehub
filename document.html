@@ -1,0 +1,405 @@
+
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SANO FILEHUB | Gusoma Inyandiko</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f6fb;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+
+    header {
+      background: #102a43;
+      color: white;
+      padding: 18px 6%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .logo {
+      font-size: 23px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    header a {
+      color: white;
+      text-decoration: none;
+      background: #2563eb;
+      padding: 9px 17px;
+      border-radius: 7px;
+    }
+
+    main {
+      width: 92%;
+      max-width: 1050px;
+      margin: 35px auto;
+    }
+
+    .document-card {
+      background: white;
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 5px 25px rgba(0,0,0,0.06);
+    }
+
+    .category {
+      display: inline-block;
+      background: #e8f0ff;
+      color: #1d4ed8;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      color: #102a43;
+      font-size: 30px;
+      margin-bottom: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .description {
+      color: #526477;
+      margin-bottom: 20px;
+      white-space: pre-wrap;
+    }
+
+    .instructions {
+      background: #f0f6ff;
+      border-left: 4px solid #2563eb;
+      padding: 18px;
+      border-radius: 7px;
+      margin: 20px 0;
+    }
+
+    .instructions h2 {
+      font-size: 18px;
+      margin-bottom: 8px;
+      color: #173f70;
+    }
+
+    .instructions p {
+      white-space: pre-wrap;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 22px 0;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 11px 20px;
+      border-radius: 7px;
+      text-decoration: none;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .download {
+      background: #2563eb;
+      color: white;
+    }
+
+    .open {
+      background: #e8eef7;
+      color: #17324d;
+    }
+
+    .preview {
+      margin-top: 25px;
+    }
+
+    .preview h2 {
+      margin-bottom: 14px;
+      color: #102a43;
+      font-size: 20px;
+    }
+
+    .preview iframe {
+      width: 100%;
+      height: 750px;
+      border: 1px solid #d7e0ea;
+      border-radius: 8px;
+      background: white;
+    }
+
+    .preview img {
+      display: block;
+      max-width: 100%;
+      max-height: 750px;
+      margin: auto;
+      border-radius: 8px;
+    }
+
+    .message {
+      text-align: center;
+      padding: 50px 15px;
+      color: #526477;
+    }
+
+    .message h2 {
+      color: #102a43;
+      margin-bottom: 10px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 22px;
+      color: #64748b;
+      margin-top: 35px;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        padding: 15px 5%;
+      }
+
+      .logo {
+        font-size: 19px;
+      }
+
+      main {
+        width: 94%;
+        margin: 20px auto;
+      }
+
+      .document-card {
+        padding: 18px;
+      }
+
+      h1 {
+        font-size: 23px;
+      }
+
+      .preview iframe {
+        height: 500px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="logo">SANO FILEHUB</div>
+    <a href="index.html">← Ahabanza</a>
+  </header>
+
+  <main>
+    <div class="document-card" id="documentContent">
+      <div class="message">
+        <h2>Turimo gufungura inyandiko...</h2>
+        <p>Wihangane gato.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    © 2026 SANO FILEHUB — Developed by Sano
+  </footer>
+
+  <script>
+    // SUPABASE CONNECTION
+    const SUPABASE_URL = 'https://mlqbybxyytkbgzlngoxr.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_jyDrVwPMMMLhhuZQuA6CVA_e6sajUdt';
+
+    const db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    const content = document.getElementById('documentContent');
+
+    function showMessage(title, description) {
+      content.replaceChildren();
+
+      const box = document.createElement('div');
+      box.className = 'message';
+
+      const heading = document.createElement('h2');
+      heading.textContent = title;
+
+      const paragraph = document.createElement('p');
+      paragraph.textContent = description;
+
+      box.append(heading, paragraph);
+      content.appendChild(box);
+    }
+
+    function addText(parent, tag, text, className) {
+      const element = document.createElement(tag);
+      element.textContent = text || '';
+
+      if (className) {
+        element.className = className;
+      }
+
+      parent.appendChild(element);
+      return element;
+    }
+
+    async function loadDocument() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const documentId = params.get('id');
+
+        if (!documentId) {
+          showMessage(
+            'Inyandiko ntiyabonetse',
+            'Nta nimero y’inyandiko (ID) iri muri iyi link.'
+          );
+          return;
+        }
+
+        const { data, error } = await db
+          .from('public_documents')
+          .select('id, title, category, description, instructions, file_path, original_file_name, mime_type')
+          .eq('id', documentId)
+          .eq('is_published', true)
+          .maybeSingle();
+
+        if (error) {
+          console.error(error);
+          showMessage(
+            'Habaye ikibazo',
+            'Ntitwashoboye gufungura inyandiko. Ongera ugerageze.'
+          );
+          return;
+        }
+
+        if (!data) {
+          showMessage(
+            'Inyandiko ntiyabonetse',
+            'Iyi nyandiko ishobora kuba itakiri ku rubuga cyangwa link si yo.'
+          );
+          return;
+        }
+
+        const { data: fileData } = db.storage
+          .from('public-documents')
+          .getPublicUrl(data.file_path);
+
+        const fileUrl = fileData.publicUrl;
+
+        const mime = (data.mime_type || '').toLowerCase();
+        const filename = (data.original_file_name || '').toLowerCase();
+
+        const isPdf =
+          mime.includes('pdf') || filename.endsWith('.pdf');
+
+        const isImage =
+          mime.startsWith('image/') ||
+          /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(filename);
+
+        content.replaceChildren();
+
+        addText(content, 'span', data.category, 'category');
+        addText(content, 'h1', data.title);
+
+        if (data.description) {
+          addText(content, 'p', data.description, 'description');
+        }
+
+        if (data.instructions) {
+          const instructionBox = document.createElement('section');
+          instructionBox.className = 'instructions';
+
+          addText(instructionBox, 'h2', 'Uko iyi nyandiko ikoreshwa');
+          addText(instructionBox, 'p', data.instructions);
+
+          content.appendChild(instructionBox);
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+
+        const downloadLink = document.createElement('a');
+        downloadLink.className = 'btn download';
+        downloadLink.href = fileUrl;
+        downloadLink.target = '_blank';
+        downloadLink.rel = 'noopener noreferrer';
+        downloadLink.textContent = '↓ Manura inyandiko';
+
+        const openLink = document.createElement('a');
+        openLink.className = 'btn open';
+        openLink.href = fileUrl;
+        openLink.target = '_blank';
+        openLink.rel = 'noopener noreferrer';
+        openLink.textContent = 'Fungura dosiye';
+
+        actions.append(downloadLink, openLink);
+        content.appendChild(actions);
+
+        const preview = document.createElement('section');
+        preview.className = 'preview';
+
+        if (isPdf) {
+          addText(preview, 'h2', 'Soma inyandiko hano');
+
+          const frame = document.createElement('iframe');
+          frame.src = fileUrl;
+          frame.title = data.title;
+          frame.loading = 'lazy';
+
+          preview.appendChild(frame);
+          content.appendChild(preview);
+
+        } else if (isImage) {
+          addText(preview, 'h2', 'Reba ifoto');
+
+          const image = document.createElement('img');
+          image.src = fileUrl;
+          image.alt = data.title;
+          image.loading = 'lazy';
+
+          preview.appendChild(image);
+          content.appendChild(preview);
+
+        } else {
+          addText(
+            content,
+            'p',
+            'Iyi dosiye ntishobora kugaragazwa hano. Kanda kuri “Manura inyandiko” cyangwa “Fungura dosiye” kugira ngo uyifungure.'
+          );
+        }
+
+        document.title = data.title + ' | SANO FILEHUB';
+
+      } catch (error) {
+        console.error(error);
+        showMessage(
+          'Habaye ikibazo',
+          'Ongera ugerageze nyuma y’akanya.'
+        );
+      }
+    }
+
+    loadDocument();
+  </script>
+
+</body>
+</html>
