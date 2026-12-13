@@ -79,41 +79,51 @@ form.addEventListener('submit', async (event) => {
 
     message.textContent = 'Checking your account...';
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password
-    });
+    try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+            email,
+            password
+        });
 
-    if (error) {
-        message.textContent = 'Login failed: ' + error.message;
-        return;
-    }
+        if (error) {
+            message.textContent = 'Login failed: ' + error.message;
+            return;
+        }
 
-    const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('role,status')
-        .eq('id', data.user.id)
-        .single();
+        const { data: profile, error: profileError } = await supabase
+            .from('profiles')
+            .select('role,status')
+            .eq('id', data.user.id)
+            .single();
 
-    if (profileError || !profile) {
-        await supabase.auth.signOut();
-        message.textContent = 'Could not verify your account.';
-        return;
-    }
+        if (profileError || !profile) {
+            await supabase.auth.signOut();
 
-    if (profile.status !== 'approved') {
-        await supabase.auth.signOut();
-        message.textContent =
-            'Your account is waiting for administrator approval.';
-        return;
-    }
+            message.textContent = 'Profile error: ' +
+                (profileError?.message || 'Profile not found');
 
-    message.textContent = 'Login successful!';
+            return;
+        }
 
-    if (profile.role === 'admin') {
-        window.location.href = 'admin.html';
-    } else {
-        window.location.href = 'index.html';
+        if (profile.status !== 'approved') {
+            await supabase.auth.signOut();
+
+            message.textContent =
+                'Your account is waiting for administrator approval.';
+
+            return;
+        }
+
+        message.textContent = 'Login successful!';
+
+        if (profile.role === 'admin') {
+            window.location.href = 'admin.html';
+        } else {
+            window.location.href = 'index.html';
+        }
+
+    } catch (err) {
+        message.textContent = 'Unexpected error: ' + err.message;
     }
 });
 </script>
